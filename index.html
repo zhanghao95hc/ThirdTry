@@ -13,82 +13,182 @@
           <h1>双人卡牌对决</h1>
           <p>玩家 VS AI · 三回合四对局 · 用进攻、防御和蓄力拆招。</p>
         </div>
-        <div class="round-pill" id="roundStatus">准备组牌</div>
+        <div class="topbar-actions">
+          <button class="top-menu-button" id="openMainMenu" type="button">主菜单</button>
+          <div class="round-pill" id="roundStatus">准备组牌</div>
+        </div>
       </header>
 
-      <section class="setup-panel" id="setupPanel">
-        <div class="setup-copy">
-          <h2>组牌设置</h2>
-          <p>每副牌固定 30 张。攻击牌合计 10 张：普通进攻 9 张、绝对进攻 1 张；绝对防御 1 张、反弹 2 张固定，普通防御和蓄力由玩家自己分配。</p>
+      <section class="main-menu" id="mainMenu">
+        <div class="menu-grid">
+          <button class="menu-card featured" data-menu-target="ai">
+            <span>01</span>
+            <strong>对战 AI</strong>
+            <small>使用当前牌组配置开始 PVE 对局。</small>
+          </button>
+          <button class="menu-card" data-menu-target="pvp">
+            <span>02</span>
+            <strong>双人对战</strong>
+            <small>本地双人模式入口，当前作为预留栏目。</small>
+          </button>
+          <button class="menu-card" data-menu-target="save">
+            <span>03</span>
+            <strong>保存游戏</strong>
+            <small>保存当前对局进度到本机浏览器。</small>
+          </button>
+          <button class="menu-card" data-menu-target="load">
+            <span>04</span>
+            <strong>读取游戏</strong>
+            <small>从本机存档恢复之前的对局。</small>
+          </button>
+          <button class="menu-card" data-menu-target="deck">
+            <span>05</span>
+            <strong>牌组配置</strong>
+            <small>调整玩家和 AI 的普通防御/蓄力比例。</small>
+          </button>
+          <button class="menu-card" data-menu-target="settings">
+            <span>06</span>
+            <strong>游戏设置</strong>
+            <small>管理提示、动画和辅助显示选项。</small>
+          </button>
+          <button class="menu-card" data-menu-target="rules">
+            <span>07</span>
+            <strong>游戏说明</strong>
+            <small>查看流程、牌面功能、特殊结算和例子。</small>
+          </button>
         </div>
-        <div class="deck-builders" id="deckBuilders"></div>
-        <button class="primary-action" id="startGame">开始挑战 AI</button>
+      </section>
 
-        <section class="setup-rules" aria-label="游戏规则说明">
-          <div class="setup-rules-head">
-            <span class="label">规则说明</span>
-            <h2>开局前速读</h2>
-            <p>
-              双方各有 30 张牌，洗牌后各抽 10 张。每回合有 4 个对局；每个对局先暗置 2 张牌，再翻开其中 1 张作为信息，最后从这 2 张里秘密选择 1 张同时打出并结算。
-              第 1 个玩家生命值归零立刻失败；若 3 回合结束仍未分胜负，生命值更高的一方获胜。
-            </p>
+      <section class="setup-panel menu-detail" id="setupPanel" hidden>
+        <div class="detail-header">
+          <button class="ghost-action back-menu" id="backToMenu" type="button">返回主菜单</button>
+          <div>
+            <span class="label" id="detailKicker">详情</span>
+            <h2 id="detailTitle">游戏说明</h2>
+            <p id="detailIntro">选择左侧栏目后，这里会显示对应内容。</p>
           </div>
+        </div>
 
-          <div class="rule-grid">
-            <article class="setup-rule-card">
-              <h3>进攻</h3>
-              <p><strong>功能：</strong>命中时造成 <b>1 + 当前蓄力层数</b> 点伤害，随后攻击方蓄力清零。</p>
-              <p><strong>结算：</strong>若没有被防御或反弹处理，就直接伤害对方。若撞上普通防御，通常被挡住；若攻击时已有 3 层蓄力，则普通防御挡不住。</p>
-              <p><strong>例子：</strong>你有 2 层蓄力打出进攻，AI 打出蓄力，你造成 3 点伤害，然后你的蓄力变为 0。</p>
-            </article>
+        <section class="detail-section" id="rulesDetail" data-detail-panel="rules">
+          <section class="setup-rules" aria-label="游戏规则说明">
+            <div class="setup-rules-head">
+              <span class="label">规则说明</span>
+              <h2>开局前速读</h2>
+              <p>
+                双方各有 30 张牌，洗牌后各抽 10 张。每回合有 4 个对局；每个对局先暗置 2 张牌，再翻开其中 1 张作为信息，最后从这 2 张里秘密选择 1 张同时打出并结算。
+                第 1 个玩家生命值归零立刻失败；若 3 回合结束仍未分胜负，生命值更高的一方获胜。
+              </p>
+            </div>
 
-            <article class="setup-rule-card">
-              <h3>绝对进攻</h3>
-              <p><strong>功能：</strong>属于攻击牌，会计算蓄力伤害，并且天生击穿普通防御。</p>
-              <p><strong>结算：</strong>0-2 层蓄力时，只能被绝对防御或反弹处理；达到 3 层蓄力时，连绝对防御也会被击穿。</p>
-              <p><strong>例子：</strong>你 1 层蓄力打出绝对进攻，AI 打出普通防御，AI 仍受到 2 点伤害。若 AI 打出绝对防御，则本次攻击无效。</p>
-            </article>
+            <div class="rule-grid">
+              <article class="setup-rule-card">
+                <h3>进攻</h3>
+                <p><strong>功能：</strong>命中时造成 <b>1 + 当前蓄力层数</b> 点伤害，随后攻击方蓄力清零。</p>
+                <p><strong>结算：</strong>若没有被防御或反弹处理，就直接伤害对方。若撞上普通防御，通常被挡住；若攻击时已有 3 层蓄力，则普通防御挡不住。</p>
+                <p><strong>例子：</strong>你有 2 层蓄力打出进攻，AI 打出蓄力，你造成 3 点伤害，然后你的蓄力变为 0。</p>
+              </article>
 
-            <article class="setup-rule-card">
-              <h3>普通防御</h3>
-              <p><strong>功能：</strong>用于防住普通进攻。</p>
-              <p><strong>结算：</strong>能挡住 0-2 层蓄力的普通进攻；挡不住 3 层蓄力的普通进攻，也挡不住绝对进攻。</p>
-              <p><strong>例子：</strong>AI 0 层蓄力打出进攻，你打出普通防御，AI 的进攻无效。若 AI 有 3 层蓄力，则你仍会受到 4 点伤害。</p>
-            </article>
+              <article class="setup-rule-card">
+                <h3>绝对进攻</h3>
+                <p><strong>功能：</strong>属于攻击牌，会计算蓄力伤害，并且天生击穿普通防御。</p>
+                <p><strong>结算：</strong>0-2 层蓄力时，只能被绝对防御或反弹处理；达到 3 层蓄力时，连绝对防御也会被击穿。</p>
+                <p><strong>例子：</strong>你 1 层蓄力打出绝对进攻，AI 打出普通防御，AI 仍受到 2 点伤害。若 AI 打出绝对防御，则本次攻击无效。</p>
+              </article>
 
-            <article class="setup-rule-card">
-              <h3>绝对防御</h3>
-              <p><strong>功能：</strong>整副牌只有 1 张，是最高等级的防守牌。</p>
-              <p><strong>结算：</strong>能挡住普通进攻，也能挡住 0-2 层蓄力的绝对进攻；但挡不住 3 层蓄力的绝对进攻。</p>
-              <p><strong>例子：</strong>AI 打出绝对进攻且只有 2 层蓄力，你打出绝对防御，伤害为 0。若 AI 有 3 层蓄力，则绝对进攻击穿，造成 4 点伤害。</p>
-            </article>
+              <article class="setup-rule-card">
+                <h3>普通防御</h3>
+                <p><strong>功能：</strong>用于防住普通进攻。</p>
+                <p><strong>结算：</strong>能挡住 0-2 层蓄力的普通进攻；挡不住 3 层蓄力的普通进攻，也挡不住绝对进攻。</p>
+                <p><strong>例子：</strong>AI 0 层蓄力打出进攻，你打出普通防御，AI 的进攻无效。若 AI 有 3 层蓄力，则你仍会受到 4 点伤害。</p>
+              </article>
 
-            <article class="setup-rule-card">
-              <h3>蓄力</h3>
-              <p><strong>功能：</strong>为后续攻击增加伤害，每层蓄力让攻击伤害 +1，并可能让普通进攻或绝对进攻获得击穿能力。</p>
-              <p><strong>结算：</strong>若没有撞上对方的攻击牌，蓄力成功，本回合蓄力层数 +1；若撞上进攻或绝对进攻，本次蓄力失败。</p>
-              <p><strong>特殊：</strong>新回合开始时，若上回合还有蓄力剩余，会先减少 1 层，不会直接清空。</p>
-              <p><strong>例子：</strong>你回合结束时剩 2 层蓄力，新回合开始变成 1 层；如果你打出蓄力而 AI 打出防御，你的蓄力 +1。</p>
-            </article>
+              <article class="setup-rule-card">
+                <h3>绝对防御</h3>
+                <p><strong>功能：</strong>整副牌只有 1 张，是最高等级的防守牌。</p>
+                <p><strong>结算：</strong>能挡住普通进攻，也能挡住 0-2 层蓄力的绝对进攻；但挡不住 3 层蓄力的绝对进攻。</p>
+                <p><strong>例子：</strong>AI 打出绝对进攻且只有 2 层蓄力，你打出绝对防御，伤害为 0。若 AI 有 3 层蓄力，则绝对进攻击穿，造成 4 点伤害。</p>
+              </article>
 
-            <article class="setup-rule-card">
-              <h3>反弹</h3>
-              <p><strong>功能：</strong>可以把进攻或绝对进攻的伤害反弹给攻击方。</p>
-              <p><strong>结算：</strong>反弹只对攻击牌生效，最多反弹 2 点伤害；若对方不是攻击牌，反弹不会造成伤害。</p>
-              <p><strong>例子：</strong>AI 有 3 层蓄力打出进攻，原本会造成 4 点伤害；你打出反弹后，最多只反弹 2 点给 AI，你不受到这次攻击伤害。</p>
-            </article>
+              <article class="setup-rule-card">
+                <h3>蓄力</h3>
+                <p><strong>功能：</strong>为后续攻击增加伤害，每层蓄力让攻击伤害 +1，并可能让普通进攻或绝对进攻获得击穿能力。</p>
+                <p><strong>结算：</strong>若没有撞上对方的攻击牌，蓄力成功，本回合蓄力层数 +1；若撞上进攻或绝对进攻，本次蓄力失败。</p>
+                <p><strong>特殊：</strong>新回合开始时，若上回合还有蓄力剩余，会先减少 1 层，不会直接清空。</p>
+                <p><strong>例子：</strong>你回合结束时剩 2 层蓄力，新回合开始变成 1 层；如果你打出蓄力而 AI 打出防御，你的蓄力 +1。</p>
+              </article>
+
+              <article class="setup-rule-card">
+                <h3>反弹</h3>
+                <p><strong>功能：</strong>可以把进攻或绝对进攻的伤害反弹给攻击方。</p>
+                <p><strong>结算：</strong>反弹只对攻击牌生效，最多反弹 2 点伤害；若对方不是攻击牌，反弹不会造成伤害。</p>
+                <p><strong>例子：</strong>AI 有 3 层蓄力打出进攻，原本会造成 4 点伤害；你打出反弹后，最多只反弹 2 点给 AI，你不受到这次攻击伤害。</p>
+              </article>
+            </div>
+
+            <div class="rule-flow">
+              <article>
+                <h3>同一对局的结算顺序</h3>
+                <p>双方同时打出牌后，先分别判断双方攻击是否命中、被防御、被反弹；攻击结算后，再判断双方蓄力是否成功。防御对防御、反弹对防御、蓄力对防御通常都不会造成伤害。</p>
+              </article>
+              <article>
+                <h3>关键记忆点</h3>
+                <p>3 层蓄力的普通进攻可以击穿普通防御；绝对进攻天然击穿普通防御；3 层蓄力的绝对进攻可以击穿绝对防御；反弹可以处理两种攻击，但最多只反弹 2 点。</p>
+              </article>
+            </div>
+          </section>
+        </section>
+
+        <section class="detail-section" id="deckDetail" data-detail-panel="deck">
+          <div class="setup-copy">
+            <h2>牌组配置</h2>
+            <p>每副牌固定 30 张。攻击牌合计 10 张：普通进攻 9 张、绝对进攻 1 张；绝对防御 1 张、反弹 2 张固定，普通防御和蓄力由玩家自己分配。</p>
           </div>
+          <div class="deck-builders" id="deckBuilders"></div>
+        </section>
 
-          <div class="rule-flow">
-            <article>
-              <h3>同一对局的结算顺序</h3>
-              <p>双方同时打出牌后，先分别判断双方攻击是否命中、被防御、被反弹；攻击结算后，再判断双方蓄力是否成功。防御对防御、反弹对防御、蓄力对防御通常都不会造成伤害。</p>
-            </article>
-            <article>
-              <h3>关键记忆点</h3>
-              <p>3 层蓄力的普通进攻可以击穿普通防御；绝对进攻天然击穿普通防御；3 层蓄力的绝对进攻可以击穿绝对防御；反弹可以处理两种攻击，但最多只反弹 2 点。</p>
-            </article>
+        <section class="detail-section" id="settingsDetail" data-detail-panel="settings">
+          <div class="settings-grid">
+            <label class="setting-row">
+              <span>悬停卡牌预览</span>
+              <input type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>显示详细战斗日志</span>
+              <input type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>结算提示高亮</span>
+              <input type="checkbox" checked />
+            </label>
           </div>
+        </section>
+
+        <section class="detail-section placeholder-detail" id="pvpDetail" data-detail-panel="pvp">
+          <h3>双人对战</h3>
+          <p>本地双人对战入口已经预留。当前版本仍以 PVE 对战 AI 为主要可玩模式。</p>
+        </section>
+
+        <section class="detail-section" id="aiDetail" data-detail-panel="ai">
+          <div class="setup-copy">
+            <h2>对战 AI</h2>
+            <p>确认牌组配置后开始挑战 AI。开局双方洗牌并各抽 10 张，进入第一回合第一对局。</p>
+          </div>
+          <div class="detail-actions">
+            <button class="primary-action" id="startGame">开始挑战 AI</button>
+            <button class="ghost-action" data-menu-target="deck" type="button">调整牌组</button>
+          </div>
+        </section>
+
+        <section class="detail-section placeholder-detail" id="saveDetail" data-detail-panel="save">
+          <h3>保存游戏</h3>
+          <p id="saveStatus">可以把当前正在进行的对局保存到本机浏览器。</p>
+          <button class="primary-action detail-button" id="saveGame" type="button">保存当前对局</button>
+        </section>
+
+        <section class="detail-section placeholder-detail" id="loadDetail" data-detail-panel="load">
+          <h3>读取游戏</h3>
+          <p id="loadStatus">读取最近一次保存的本机存档。</p>
+          <button class="primary-action detail-button" id="loadGame" type="button">读取存档</button>
         </section>
       </section>
 

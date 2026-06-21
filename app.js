@@ -67,6 +67,7 @@ const PHASES = {
 
 const HUMAN = 0;
 const AI = 1;
+const SAVE_KEY = "duel-card-battle-save";
 const ORDINARY_ATTACK_COUNT = 9;
 const ABSOLUTE_ATTACK_COUNT = 1;
 const ABSOLUTE_DEFENSE_COUNT = 1;
@@ -93,9 +94,21 @@ const defaultConfigs = [
 
 const deckBuilders = document.querySelector("#deckBuilders");
 const startGameButton = document.querySelector("#startGame");
+const mainMenu = document.querySelector("#mainMenu");
 const setupPanel = document.querySelector("#setupPanel");
 const gameTable = document.querySelector("#gameTable");
 const roundStatus = document.querySelector("#roundStatus");
+const openMainMenu = document.querySelector("#openMainMenu");
+const backToMenu = document.querySelector("#backToMenu");
+const detailKicker = document.querySelector("#detailKicker");
+const detailTitle = document.querySelector("#detailTitle");
+const detailIntro = document.querySelector("#detailIntro");
+const detailPanels = document.querySelectorAll("[data-detail-panel]");
+const menuButtons = document.querySelectorAll("[data-menu-target]");
+const saveGameButton = document.querySelector("#saveGame");
+const loadGameButton = document.querySelector("#loadGame");
+const saveStatus = document.querySelector("#saveStatus");
+const loadStatus = document.querySelector("#loadStatus");
 const phaseTitle = document.querySelector("#phaseTitle");
 const phaseHint = document.querySelector("#phaseHint");
 const mainAction = document.querySelector("#mainAction");
@@ -111,6 +124,44 @@ const duelResult = document.querySelector("#duelResult");
 const duelResultTitle = document.querySelector("#duelResultTitle");
 const duelResultBody = document.querySelector("#duelResultBody");
 const cardPreview = document.querySelector("#cardPreview");
+
+const detailCopy = {
+  rules: {
+    kicker: "规则说明",
+    title: "游戏说明",
+    intro: "完整查看一局游戏的流程、每张牌的功能，以及蓄力、击穿、绝对防御和反弹的特殊结算。"
+  },
+  deck: {
+    kicker: "构筑",
+    title: "牌组配置",
+    intro: "调整双方普通防御和蓄力的比例。固定牌不会改变：普通进攻 9、绝对进攻 1、绝对防御 1、反弹 2。"
+  },
+  settings: {
+    kicker: "偏好",
+    title: "游戏设置",
+    intro: "这些设置先作为调试期的界面入口保留，后续可以继续接入更多表现和辅助选项。"
+  },
+  pvp: {
+    kicker: "模式",
+    title: "双人对战",
+    intro: "本地双人模式入口。当前版本先保留栏目，后续可以在这里接入双方同屏或热座对战。"
+  },
+  ai: {
+    kicker: "模式",
+    title: "对战 AI",
+    intro: "使用当前牌组配置开始 PVE。需要改牌组时，可以先进入牌组配置。"
+  },
+  save: {
+    kicker: "存档",
+    title: "保存游戏",
+    intro: "把当前正在进行的对局保存到本机浏览器，方便之后继续调试。"
+  },
+  load: {
+    kicker: "存档",
+    title: "读取游戏",
+    intro: "读取最近一次保存的本机存档，并恢复到对应回合与阶段。"
+  }
+};
 
 function makeCard(type, owner, index) {
   nextCardId += 1;
@@ -227,6 +278,51 @@ function updateBuilders() {
   });
 }
 
+function showMainMenu() {
+  mainMenu.hidden = false;
+  setupPanel.hidden = true;
+  gameTable.hidden = true;
+  resultModal.hidden = true;
+  document.body.dataset.phase = "menu";
+  roundStatus.textContent = "主菜单";
+  hideCardPreview();
+  updateStorageStatus();
+}
+
+function showDetail(target) {
+  const copy = detailCopy[target] || detailCopy.rules;
+  mainMenu.hidden = true;
+  setupPanel.hidden = false;
+  gameTable.hidden = true;
+  resultModal.hidden = true;
+  detailKicker.textContent = copy.kicker;
+  detailTitle.textContent = copy.title;
+  detailIntro.textContent = copy.intro;
+  detailPanels.forEach((panel) => {
+    panel.hidden = panel.dataset.detailPanel !== target;
+  });
+  roundStatus.textContent = copy.title;
+  setupPanel.scrollTop = 0;
+  updateStorageStatus();
+}
+
+function updateStorageStatus() {
+  const hasGame = state.players.length > 0 && state.phase !== "gameover";
+  const saved = localStorage.getItem(SAVE_KEY);
+  if (saveStatus) {
+    saveStatus.textContent = hasGame
+      ? `当前可保存：第 ${state.round} 回合 / 第 ${state.duel} 对局。`
+      : "当前没有正在进行的对局。开始一局游戏后，可以回到这里保存。";
+  }
+  if (loadStatus) {
+    loadStatus.textContent = saved ? "检测到本机存档，可以读取继续。" : "当前没有可读取的本机存档。";
+  }
+}
+
+function openMenuTarget(target) {
+  showDetail(target);
+}
+
 function startGame() {
   nextCardId = 0;
   state.round = 1;
@@ -247,15 +343,58 @@ function startGame() {
 }
 
 function restartGame() {
-  setupPanel.hidden = false;
+  mainMenu.hidden = false;
+  setupPanel.hidden = true;
   gameTable.hidden = true;
   resultModal.hidden = true;
-  roundStatus.textContent = "准备组牌";
+  roundStatus.textContent = "主菜单";
   state.players = [];
   state.winnerMessage = "";
   state.lastDuelResult = null;
   state.log = [];
   renderDeckBuilders();
+  updateStorageStatus();
+}
+
+function saveGame() {
+  if (!state.players.length || state.phase === "gameover") {
+    if (saveStatus) saveStatus.textContent = "没有可保存的进行中对局。";
+    return;
+  }
+  const snapshot = {
+    nextCardId,
+    state: {
+      ...state,
+      setupSelection: [...state.setupSelection],
+      discardSelection: [...state.discardSelection]
+    },
+    savedAt: new Date().toISOString()
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+  if (saveStatus) saveStatus.textContent = `已保存：第 ${state.round} 回合 / 第 ${state.duel} 对局。`;
+  if (loadStatus) loadStatus.textContent = "检测到本机存档，可以读取继续。";
+}
+
+function loadGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) {
+    if (loadStatus) loadStatus.textContent = "没有找到本机存档。";
+    return;
+  }
+  try {
+    const snapshot = JSON.parse(raw);
+    nextCardId = snapshot.nextCardId || 0;
+    Object.assign(state, snapshot.state);
+    state.setupSelection = new Set(snapshot.state.setupSelection || []);
+    state.discardSelection = new Set(snapshot.state.discardSelection || []);
+    mainMenu.hidden = true;
+    setupPanel.hidden = true;
+    gameTable.hidden = false;
+    resultModal.hidden = true;
+    render();
+  } catch (error) {
+    if (loadStatus) loadStatus.textContent = "读取失败：存档内容不可用。";
+  }
 }
 
 function resetDuelChoices() {
@@ -867,8 +1006,16 @@ function renderResultModal() {
 }
 
 renderDeckBuilders();
+showMainMenu();
 deckBuilders.addEventListener("input", handleBuilderInput);
 startGameButton.addEventListener("click", startGame);
+openMainMenu.addEventListener("click", showMainMenu);
+backToMenu.addEventListener("click", showMainMenu);
+menuButtons.forEach((button) => {
+  button.addEventListener("click", () => openMenuTarget(button.dataset.menuTarget));
+});
+saveGameButton.addEventListener("click", saveGame);
+loadGameButton.addEventListener("click", loadGame);
 mainAction.addEventListener("click", handleMainAction);
 restart.addEventListener("click", restartGame);
 resultRestart.addEventListener("click", restartGame);
