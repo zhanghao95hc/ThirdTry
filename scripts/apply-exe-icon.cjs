@@ -4,46 +4,21 @@ const { spawnSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const iconPath = path.join(root, 'build', 'icon.ico');
-const cacheRoot = path.join(root, 'output', 'electron-builder-cache', 'winCodeSign');
-
-function findRcedit(dir) {
-  if (!fs.existsSync(dir)) {
-    return null;
-  }
-
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isFile() && entry.name.toLowerCase() === 'rcedit-x64.exe') {
-      return fullPath;
-    }
-    if (entry.isDirectory()) {
-      const found = findRcedit(fullPath);
-      if (found) {
-        return found;
-      }
-    }
-  }
-
-  return null;
-}
 
 module.exports = async function applyExeIcon(context) {
   if (context.electronPlatformName !== 'win32') {
     return;
   }
 
-  const rceditPath = findRcedit(cacheRoot);
-  if (!rceditPath) {
-    console.warn('Skipped exe icon patch: rcedit-x64.exe was not found in electron-builder cache.');
-    return;
+  const rceditPath = path.join(root, 'node_modules', 'rcedit', 'bin', 'rcedit-x64.exe');
+  if (!fs.existsSync(rceditPath)) {
+    throw new Error('Missing pinned rcedit dependency; run npm ci before packaging.');
   }
 
   const exeName = `${context.packager.appInfo.productFilename}.exe`;
   const target = path.join(context.appOutDir, exeName);
   if (!fs.existsSync(target)) {
-    console.warn(`Skipped exe icon patch: ${target} was not found.`);
-    return;
+    throw new Error(`Packaged executable was not found: ${target}`);
   }
 
   const result = spawnSync(rceditPath, [target, '--set-icon', iconPath], {

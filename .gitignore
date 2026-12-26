@@ -13,6 +13,9 @@ output/
 release/win-unpacked/
 release/builder-debug.yml
 release/builder-effective-config.yaml
+release/*.exe
+release/*.blockmap
+release/*.nsis.7z
 
 # Environment files
 .env

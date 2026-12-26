@@ -3,59 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PVE 卡牌对决</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <title>双人卡牌对决</title>
+    <link rel="icon" type="image/x-icon" href="./build/icon.ico" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="arena.css" />
+
   </head>
   <body>
     <main class="app">
       <header class="topbar">
         <div>
           <h1>双人卡牌对决</h1>
-          <p>玩家 VS AI · 三回合四对局 · 用进攻、防御和蓄力拆招。</p>
+
         </div>
         <div class="topbar-actions">
           <button class="top-menu-button" id="openMainMenu" type="button">主菜单</button>
+          <button class="top-menu-button" id="continueGame" type="button" hidden>继续游戏</button>
           <div class="round-pill" id="roundStatus">准备组牌</div>
         </div>
       </header>
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
 
-      <section class="main-menu" id="mainMenu">
-        <div class="menu-grid">
-          <button class="menu-card featured" data-menu-target="ai">
-            <span>01</span>
-            <strong>对战 AI</strong>
-            <small>使用当前牌组配置开始 PVE 对局。</small>
-          </button>
-          <button class="menu-card" data-menu-target="pvp">
-            <span>02</span>
-            <strong>双人对战</strong>
-            <small>本地双人模式入口，当前作为预留栏目。</small>
-          </button>
-          <button class="menu-card" data-menu-target="save">
-            <span>03</span>
-            <strong>保存游戏</strong>
-            <small>保存当前对局进度到本机浏览器。</small>
-          </button>
-          <button class="menu-card" data-menu-target="load">
-            <span>04</span>
-            <strong>读取游戏</strong>
-            <small>从本机存档恢复之前的对局。</small>
-          </button>
-          <button class="menu-card" data-menu-target="deck">
-            <span>05</span>
-            <strong>牌组配置</strong>
-            <small>调整玩家和 AI 的普通防御/蓄力比例。</small>
-          </button>
-          <button class="menu-card" data-menu-target="settings">
-            <span>06</span>
-            <strong>游戏设置</strong>
-            <small>管理提示、动画和辅助显示选项。</small>
-          </button>
-          <button class="menu-card" data-menu-target="rules">
-            <span>07</span>
-            <strong>游戏说明</strong>
-            <small>查看流程、牌面功能、特殊结算和例子。</small>
-          </button>
+      <section class="main-menu" id="mainMenu" aria-label="主菜单">
+        <div class="menu-content">
+          <h1 class="menu-title">双人卡牌<span>对决</span></h1>
+          <p class="menu-intro">暗置两张，翻开一张。<br />读懂对手，再做选择。</p>
+          <div class="menu-primary">
+            <button class="primary-action" id="menuContinue" hidden>继续游戏 <span aria-hidden="true"></span></button>
+            <p id="resumeSummary" hidden></p>
+            <button class="primary-action" data-menu-target="ai">对战 AI <span aria-hidden="true">›</span></button>
+            <button class="ghost-action" data-menu-target="pvp">双人对战 <span aria-hidden="true">›</span></button>
+          </div>
+          <nav class="menu-secondary" aria-label="练习和牌组">
+            <button data-menu-target="practice">练习与复盘</button>
+            <button data-menu-target="deck">牌组配置</button>
+          </nav>
+          <nav class="menu-utilities" aria-label="辅助功能">
+            <button data-menu-target="storage">存档管理</button>
+            <button data-menu-target="settings">游戏设置</button>
+            <button data-menu-target="rules">游戏说明</button>
+          </nav>
         </div>
       </section>
 
@@ -72,18 +60,17 @@
         <section class="detail-section" id="rulesDetail" data-detail-panel="rules">
           <section class="setup-rules" aria-label="游戏规则说明">
             <div class="setup-rules-head">
-              <span class="label">规则说明</span>
-              <h2>开局前速读</h2>
+              <h3>一局最多 12 次交锋</h3>
               <p>
                 双方各有 30 张牌，洗牌后各抽 10 张。每回合有 4 个对局；每个对局先暗置 2 张牌，再翻开其中 1 张作为信息，最后从这 2 张里秘密选择 1 张同时打出并结算。
-                第 1 个玩家生命值归零立刻失败；若 3 回合结束仍未分胜负，生命值更高的一方获胜。
+                两张布置牌在结算后都会进入弃牌堆。双方攻击同时结算；若双方同时归零，按未经截断的结算生命值比较，相同则平局。前两回合结束后各抽 10 张并弃 2 张。若 3 回合结束仍未分胜负，生命值更高的一方获胜。
               </p>
             </div>
 
             <div class="rule-grid">
               <article class="setup-rule-card">
                 <h3>进攻</h3>
-                <p><strong>功能：</strong>命中时造成 <b>1 + 当前蓄力层数</b> 点伤害，随后攻击方蓄力清零。</p>
+                <p><strong>功能：</strong>命中时造成 <b>1 + 当前蓄力层数</b> 点伤害。打出攻击即消耗全部蓄力，被防住或反弹也会清零。</p>
                 <p><strong>结算：</strong>若没有被防御或反弹处理，就直接伤害对方。若撞上普通防御，通常被挡住；若攻击时已有 3 层蓄力，则普通防御挡不住。</p>
                 <p><strong>例子：</strong>你有 2 层蓄力打出进攻，AI 打出蓄力，你造成 3 点伤害，然后你的蓄力变为 0。</p>
               </article>
@@ -112,9 +99,9 @@
               <article class="setup-rule-card">
                 <h3>蓄力</h3>
                 <p><strong>功能：</strong>为后续攻击增加伤害，每层蓄力让攻击伤害 +1，并可能让普通进攻或绝对进攻获得击穿能力。</p>
-                <p><strong>结算：</strong>若没有撞上对方的攻击牌，蓄力成功，本回合蓄力层数 +1；若撞上进攻或绝对进攻，本次蓄力失败。</p>
-                <p><strong>特殊：</strong>新回合开始时，若上回合还有蓄力剩余，会先减少 1 层，不会直接清空。</p>
-                <p><strong>例子：</strong>你回合结束时剩 2 层蓄力，新回合开始变成 1 层；如果你打出蓄力而 AI 打出防御，你的蓄力 +1。</p>
+                <p><strong>结算：</strong>若没有撞上对方的攻击牌，蓄力成功，蓄力层数 +1；若撞上进攻或绝对进攻，本次蓄力失败。</p>
+                <p><strong>特殊：</strong>跨回合保留剩余蓄力；打出进攻或绝对进攻时清空蓄力，即使被挡住也会消耗。旧存档沿用原规则。</p>
+                <p><strong>例子：</strong>你回合结束时剩 2 层蓄力，新回合开始仍有 2 层，下一次进攻命中可造成 3 点伤害；如果你打出蓄力而 AI 打出防御，你的蓄力 +1。</p>
               </article>
 
               <article class="setup-rule-card">
@@ -139,106 +126,212 @@
         </section>
 
         <section class="detail-section" id="deckDetail" data-detail-panel="deck">
-          <div class="setup-copy">
-            <h2>牌组配置</h2>
-            <p>每副牌固定 30 张。攻击牌合计 10 张：普通进攻 9 张、绝对进攻 1 张；绝对防御 1 张、反弹 2 张固定，普通防御和蓄力由玩家自己分配。</p>
-          </div>
           <div class="deck-builders" id="deckBuilders"></div>
+          <div class="room-actions"><button class="primary-action" data-menu-target="ai">前往 AI 备战</button><button class="ghost-action" data-menu-target="pvp">前往双人对战</button></div>
         </section>
 
         <section class="detail-section" id="settingsDetail" data-detail-panel="settings">
           <div class="settings-grid">
             <label class="setting-row">
               <span>悬停卡牌预览</span>
-              <input type="checkbox" checked />
+              <input type="checkbox" data-setting="preview" checked />
             </label>
             <label class="setting-row">
               <span>显示详细战斗日志</span>
-              <input type="checkbox" checked />
+              <input type="checkbox" data-setting="logs" checked />
             </label>
             <label class="setting-row">
               <span>结算提示高亮</span>
-              <input type="checkbox" checked />
+              <input type="checkbox" data-setting="highlight" checked />
             </label>
+            <label class="setting-row"><span>界面动画</span><input type="checkbox" data-setting="motion" checked /></label>
+            <label class="setting-row"><span>快速交锋 · 2 倍速</span><input type="checkbox" data-setting="fast" /></label>
+            <label class="setting-row"><span>出牌时推演对手明牌</span><input type="checkbox" data-setting="forecast" /></label>
+            <label class="setting-row"><span>操作音效</span><input type="checkbox" data-setting="sound" /></label>
           </div>
+          <p class="shortcut-guide">键盘操作　数字 1–9、0、-、= 对应手牌位置，翻牌和出牌用 1、2。空格确认，退格键撤回选择，Esc 关闭预览或跳过交锋。聚焦按钮后也可按 Enter 操作。</p>
         </section>
 
-        <section class="detail-section placeholder-detail" id="pvpDetail" data-detail-panel="pvp">
-          <h3>双人对战</h3>
-          <p>本地双人对战入口已经预留。当前版本仍以 PVE 对战 AI 为主要可玩模式。</p>
+        <section class="detail-section" id="pvpDetail" data-detail-panel="pvp">
+          <div class="setup-copy">
+            <h3>局域网房间</h3>
+            <p>一名玩家启动本机房间服务，另一名玩家打开其提供的局域网地址。双方加入同一房间，各自确认牌组并准备后开局。</p>
+          </div>
+          <div class="lan-panel">
+            <label class="lan-field">
+              <span>服务器地址</span>
+              <input id="lanServerUrl" value="ws://localhost:8787" />
+            </label>
+            <div class="lan-actions">
+              <button class="primary-action detail-button" id="createLanRoom" type="button">创建房间</button>
+              <label class="lan-field compact">
+                <span>房间号</span>
+                <input id="lanRoomId" maxlength="7" autocomplete="off" placeholder="例如 R12AB34" />
+              </label>
+              <button class="ghost-action detail-button" id="joinLanRoom" type="button">加入房间</button>
+            </div>
+            <div class="room-actions">
+              <button class="ghost-action" id="desktopHost" hidden>启动本机服务</button>
+              <button class="primary-action" id="readyLan" disabled>确认牌组并准备</button>
+              <button class="ghost-action" id="resumeLan">恢复本标签页房间</button>
+              <button class="ghost-action" id="leaveLan" disabled>退出房间</button>
+            </div>
+            <div class="room-actions"><button class="ghost-action" data-menu-target="deck">调整牌组</button><span id="lanDeck"></span></div>
+            <p id="roomInfo" aria-live="polite">创建或加入后显示双方牌组。</p>
+            <p class="lan-status" id="lanStatus" role="status">尚未连接局域网服务器。</p>
+          </div>
         </section>
 
         <section class="detail-section" id="aiDetail" data-detail-panel="ai">
-          <div class="setup-copy">
-            <h2>对战 AI</h2>
-            <p>确认牌组配置后开始挑战 AI。开局双方洗牌并各抽 10 张，进入第一回合第一对局。</p>
+          <div class="match-setup">
+          <div class="match-options">
+            <h3>选择对手</h3>
+            <label class="difficulty-field">AI 难度<select id="aiDifficulty"><option value="easy">简单 · 熟悉流程</option><option value="normal">普通 · 组合应对</option><option value="hard">困难 · 资源管理</option></select></label>
+            <label class="difficulty-field">对手风格<select id="aiStyle"><option value="balanced">均衡型</option><option value="aggressive">强攻型</option><option value="patient">蓄势型</option><option value="trickster">诡诈型</option></select></label>
+            <p id="aiStyleHint" role="status"></p>
+            <div class="match-actions">
+              <button class="primary-action" id="startGame">开始挑战 AI</button>
+              <button class="ghost-action" data-menu-target="deck" type="button">调整牌组</button>
+            </div>
           </div>
-          <div class="detail-actions">
-            <button class="primary-action" id="startGame">开始挑战 AI</button>
-            <button class="ghost-action" data-menu-target="deck" type="button">调整牌组</button>
+          <section class="match-preview" aria-label="对战牌组">
+            <div id="matchDecks"></div>
+            <p>每副牌 30 张 · 起手 10 张 · 跨回合保留蓄力</p>
+          </section>
           </div>
         </section>
 
-        <section class="detail-section placeholder-detail" id="saveDetail" data-detail-panel="save">
-          <h3>保存游戏</h3>
-          <p id="saveStatus">可以把当前正在进行的对局保存到本机浏览器。</p>
-          <button class="primary-action detail-button" id="saveGame" type="button">保存当前对局</button>
+        <section class="detail-section" data-detail-panel="storage">
+          <div class="save-slots">
+            <article><h3>自动存档</h3><p id="autoStatus"></p><button class="primary-action" id="loadAuto">读取自动存档</button></article>
+            <article><h3>手动存档</h3><p id="loadStatus"></p><button class="ghost-action" id="loadGame">读取手动存档</button></article>
+          </div>
+          <div class="room-actions"><button class="primary-action" id="saveGame">保存当前对局</button><p id="saveStatus" role="status"></p></div>
         </section>
-
-        <section class="detail-section placeholder-detail" id="loadDetail" data-detail-panel="load">
-          <h3>读取游戏</h3>
-          <p id="loadStatus">读取最近一次保存的本机存档。</p>
-          <button class="primary-action detail-button" id="loadGame" type="button">读取存档</button>
+        <section class="detail-section" data-detail-panel="practice">
+          <nav class="practice-nav" aria-label="练习与复盘">
+            <button class="ghost-action" data-practice="drill" aria-pressed="true" aria-controls="drill">战术挑战</button>
+            <button class="ghost-action" data-practice="quiz" aria-pressed="false" aria-controls="quiz">结算练习</button>
+            <button class="ghost-action" data-practice="review" aria-pressed="false" aria-controls="review">交锋复盘</button>
+          </nav>
+          <div id="drill" class="practice-page">
+          <section class="tactical-practice" aria-labelledby="tacticalHeading">
+            <h3 id="tacticalHeading">战术挑战</h3>
+            <p>在固定局面中实际出牌，练习打断蓄力、应对反弹和规划反击。</p>
+            <label class="difficulty-field">选择挑战<select id="tacticalScenario"></select></label>
+            <p id="tacticalGoal"></p><p id="tacticalState" aria-live="polite"></p>
+            <div id="tacticalChoices" class="practice-answers" aria-label="可打出的牌"></div>
+            <p id="tacticalFeedback" role="status"></p>
+            <button class="ghost-action" id="tacticalRestart" type="button">重新挑战</button>
+          </section>
+          <div class="training-start"><button class="primary-action" id="startTutorial">开始引导对局</button><p>固定起手，前三次交锋提供提示。引导不会覆盖正式存档。</p></div>
+          </div>
+          <section id="quiz" class="practice-page" hidden>
+          <h3>结算练习</h3><p id="practiceQuestion"></p><div class="practice-answers" id="practiceAnswers"></div>
+          <p id="practiceFeedback" role="status"></p><button class="ghost-action" id="nextChallenge">下一题</button>
+          </section>
+          <section id="review" class="replay-review practice-page" hidden aria-labelledby="replayHeading">
+            <h3 id="replayHeading">公开交锋复盘</h3>
+            <label class="replay-source" for="replaySource">选择对局 <select id="replaySource"><option value="current">当前对局</option></select></label>
+            <p id="replaySummary"></p>
+            <p id="replayMetrics" class="replay-note"></p>
+            <div class="replay-stage">
+              <div class="replay-cards" id="replayCards"></div>
+              <div class="combat-fx" id="replayFx" hidden aria-hidden="true"></div>
+            </div>
+            <div class="replay-controls">
+              <button class="ghost-action" id="replayPrevious" type="button">上一次</button>
+              <button class="ghost-action" id="replayPlay" type="button" aria-pressed="false">连续回放</button>
+              <label for="replayTimeline">交锋 <output id="replayPosition" for="replayTimeline">0 / 0</output></label>
+              <button class="ghost-action" id="replayNext" type="button">下一次</button>
+            </div>
+            <input id="replayTimeline" type="range" min="0" max="0" value="0" aria-label="交锋时间轴" />
+            <ol id="replayList" aria-label="交锋节点"></ol>
+            <p id="replayStep" role="status" aria-live="polite"></p>
+            <div class="room-actions replay-files">
+              <button class="ghost-action" id="exportReplay" type="button">导出公开复盘</button>
+              <label class="replay-import" for="importReplay">导入复盘 JSON <input id="importReplay" type="file" accept=".json,application/json" /></label>
+            </div>
+            <p id="replayImportStatus" role="status"></p>
+            <details id="replayExportPreview" hidden>
+              <summary>导出内容（下载不可用时可复制保存）</summary>
+              <textarea id="replayExportText" readonly aria-label="公开复盘 JSON" spellcheck="false"></textarea>
+            </details>
+            <p id="replayStorageStatus" class="replay-note"></p>
+          </section>
         </section>
       </section>
 
       <section class="table" id="gameTable" hidden>
-        <article class="player-board opponent-board" id="player-2"></article>
+
+        <ol class="phase-stepper" id="phaseProgress" aria-label="交锋流程"></ol>
+        <div class="battlefield">
+          <article class="player-board opponent-board" id="player-2" aria-label="对手战场"></article>
+          <article class="player-board human-board" id="player-1" aria-label="你的战场"></article>
+          <section class="battle-intel" id="battleIntel" aria-label="交锋情报"></section>
+          <div class="combat-fx" id="combatFx" aria-hidden="true" hidden></div>
+          <p class="combat-summary" id="combatSummary" role="status" aria-live="polite"></p>
+        </div>
 
         <aside class="center-console">
           <div class="phase-card">
-            <span class="label">当前流程</span>
+            <p class="battle-status" id="battleStatus" role="status" hidden></p>
             <h2 id="phaseTitle">布置阶段</h2>
             <p id="phaseHint">双方从手牌中各选择 2 张，置入出牌区。</p>
-          </div>
-
-          <div class="duel-result" id="duelResult" hidden>
-            <span class="label">本局结算</span>
-            <strong id="duelResultTitle">等待交锋</strong>
-            <p id="duelResultBody">打出卡牌后，这里会公开本次对局的结算结果。</p>
+            <strong class="selection-status" id="selectionStatus" role="status"></strong>
           </div>
 
           <div class="actions">
             <button id="mainAction" class="primary-action">确认布置</button>
-            <button id="restart" class="ghost-action">重新开始</button>
+            <button id="undoDraft" class="ghost-action" disabled>撤回选择</button>
+            <button id="skipCombat" class="primary-action" hidden>跳过交锋</button>
           </div>
 
-          <div class="log-panel">
-            <div class="log-title">战斗日志</div>
+          <details class="log-panel">
+            <summary>交锋与日志</summary>
+            <details class="duel-result" id="duelResult" hidden>
+              <summary>上次交锋</summary>
+              <strong id="duelResultTitle">等待交锋</strong>
+              <p id="duelResultBody">打出卡牌后，这里会公开本次对局的结算结果。</p>
+            </details>
             <ol id="battleLog"></ol>
-          </div>
+          </details>
+          <details class="tutorial-help" id="tutorialHelp" hidden><summary>本步提示</summary><p id="tutorialHint"></p></details>
 
-          <div class="rules-card">
-            <h3>结算速记</h3>
-            <p>进攻命中：造成 1 + 当前蓄力伤害，并清空蓄力；绝对进攻可击穿普通防御。</p>
-            <p>反弹撞上进攻或绝对进攻：将最多 2 点伤害反弹给攻击方。新回合开始时剩余蓄力 -1。</p>
-          </div>
+          <button id="restart" class="ghost-action">退出当前对局</button>
+          <p class="battle-shortcuts">数字键选牌　空格确认</p>
         </aside>
 
-        <article class="player-board human-board" id="player-1"></article>
+        <section class="hand-rack" aria-label="你的手牌">
+          <div class="hand-toolbar"><h3>你的手牌 <span id="handCount"></span></h3>
+            <div class="hand-tools"><button class="ghost-action" id="sortHand" aria-pressed="false">按牌型排列</button>
+            <button class="ghost-action" id="inspectHand" aria-pressed="false">查看牌面详情</button></div>
+          </div>
+          <div class="hand" id="playerHand"></div>
+        </section>
       </section>
     </main>
 
+    <dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <form method="dialog">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmText"></p>
+        <div class="room-actions"><button value="cancel" class="ghost-action" autofocus>取消</button><button value="ok" class="primary-action" id="confirmOk">确认</button></div>
+      </form>
+    </dialog>
     <div class="result-modal" id="resultModal" hidden>
-      <div class="result-dialog">
+      <div class="result-dialog" role="dialog" aria-modal="true" aria-labelledby="resultTitle" aria-describedby="resultMessage">
+        <button class="ghost-action" id="resultClose">关闭结算</button>
         <span class="label">最终结算</span>
-        <h2 id="resultTitle">你获胜</h2>
-        <p id="resultMessage">三个回合结束，你的生命值更高。</p>
+        <h2 id="resultTitle"></h2>
+        <p id="resultMessage"></p>
+        <div id="resultStats"></div>
         <section class="result-log">
           <h3>整局战斗日志</h3>
           <ol id="resultBattleLog"></ol>
         </section>
         <button class="primary-action" id="resultRestart">再来一局</button>
+        <div class="room-actions"><button class="ghost-action" id="resultReview">查看复盘</button><button class="ghost-action" id="resultMenu">返回主菜单</button></div>
       </div>
     </div>
 
@@ -246,18 +339,19 @@
 
     <template id="playerTemplate">
       <div class="player-header">
-        <div>
+        <div class="player-avatar" aria-hidden="true"></div>
+        <div class="player-identity">
           <h2 class="player-name"></h2>
-          <p class="player-meta"></p>
+          <div class="hp"><span class="hp-value"></span><div class="hp-track"><i></i></div></div>
+          <div class="charge-count"></div>
+          <details class="deck-info"><summary>牌组构成</summary><p class="player-meta"></p></details>
         </div>
-        <div class="hp"></div>
       </div>
 
       <div class="stats">
         <span class="stat deck-count"></span>
         <span class="stat discard-count"></span>
         <span class="stat hand-count"></span>
-        <span class="stat charge-count"></span>
       </div>
 
       <div class="play-zone">
@@ -265,7 +359,7 @@
         <button class="slot" data-slot="1"></button>
       </div>
 
-      <div class="hand"></div>
+
     </template>
 
     <script type="module" src="app.js"></script>

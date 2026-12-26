@@ -1,91 +1,31 @@
-const CARD_TYPES = {
-  attack: {
-    name: "进攻",
-    mark: "攻",
-    className: "type-attack",
-    desc: "未被防住时造成 1 + 蓄力伤害。"
-  },
-  absoluteAttack: {
-    name: "绝对进攻",
-    mark: "破",
-    className: "type-absolute-attack",
-    desc: "击穿普通防御；3 层蓄力时还能击穿绝对防御。"
-  },
-  defense: {
-    name: "普通防御",
-    mark: "防",
-    className: "type-defense",
-    desc: "挡住普通攻击；会被绝对进攻或 3 层蓄力突破。"
-  },
-  absolute: {
-    name: "绝对防御",
-    mark: "绝",
-    className: "type-absolute",
-    desc: "整副牌唯一一张；可挡攻击，但会被 3 层绝对进攻突破。"
-  },
-  charge: {
-    name: "蓄力",
-    mark: "蓄",
-    className: "type-charge",
-    desc: "未撞上进攻时，本回合蓄力 +1。"
-  },
-  reflect: {
-    name: "反弹",
-    mark: "反",
-    className: "type-reflect",
-    desc: "将进攻与绝对进攻的伤害反弹给攻击方，最多 2 点。"
-  }
-};
+import { CARD_TYPES, FIXED_COUNTS, FLEX_CARD_COUNT, rulesFor, cardDescription, cardLabel } from './src/core/game.js';
+import { CARD_ORDER, KEYS, deckStrip, renderIntel } from './src/ui/briefing.js';
+import { AI_STYLES } from './src/ai/policy.js';
+import { LocalSession } from './src/session/local.js';
+import { RemoteSession } from './src/session/remote.js';
+import { composeView } from './src/session/draft.js';
+import { encodeSave, decodeSave, inspectSaves, AUTO_SAVE_KEY, SAVE_KEY, SETTINGS_KEY } from './src/storage/save.js';
+import { setupPractice } from './src/ui/practice.js';
+import { setupReview } from './src/ui/review.js';
+import { createReplayLibrary } from './src/storage/replays.js';
+import { playSound } from './src/ui/sound.js';
+import { icon, CARD_KEYWORDS, battleCues } from './src/ui/presentation.js';
+import { createBattleEffects } from './src/ui/effects.js';
 
+const $ = id => document.getElementById(id);
 const PHASES = {
-  layout: {
-    title: "布置阶段",
-    hint: "从你的手牌中选择 2 张置入出牌区。确认后，AI 会同时完成布置。",
-    action: "确认布置"
-  },
-  reveal: {
-    title: "对战阶段：翻开一张",
-    hint: "选择你出牌区的一张牌翻开。确认后，AI 也会翻开一张。",
-    action: "确认翻牌"
-  },
-  choose: {
-    title: "对战阶段：选择打出",
-    hint: "从已翻开和未翻开的两张牌中选择 1 张。确认后，AI 同时选择并结算。",
-    action: "同时打出"
-  },
-  discard: {
-    title: "回合结束：弃牌",
-    hint: "抽 10 张后，你的手牌为 12 张。请选择 2 张弃掉，AI 会自动弃牌。",
-    action: "确认弃牌"
-  },
-  gameover: {
-    title: "游戏结束",
-    hint: "胜负已经结算，可以重新开始一局。",
-    action: "再来一局"
-  }
+  layout: { title: '布置阶段', hint: '选 2 张手牌。点击已布置的牌可收回。', action: '确认布置' },
+  reveal: { title: '翻开一张', hint: '选 1 张牌公开。另一张仍可打出。', action: '确认翻牌' },
+  choose: { title: '选择出牌', hint: '从布置牌中打出 1 张。两张都会消耗。', action: '同时打出' },
+  discard: { title: '回合间弃牌', hint: '已补入 10 张牌。选 2 张弃掉，余下 10 张带入下一回合。', action: '确认弃牌' },
+  gameover: { title: '游戏结束', hint: '本局已结束，可以查看复盘。', action: '再来一局' }
 };
-
 const HUMAN = 0;
 const AI = 1;
-const SAVE_KEY = "duel-card-battle-save";
-const ORDINARY_ATTACK_COUNT = 9;
-const ABSOLUTE_ATTACK_COUNT = 1;
-const ABSOLUTE_DEFENSE_COUNT = 1;
-const REFLECT_COUNT = 2;
-const FLEX_CARD_COUNT = 30 - ORDINARY_ATTACK_COUNT - ABSOLUTE_ATTACK_COUNT - ABSOLUTE_DEFENSE_COUNT - REFLECT_COUNT;
-let nextCardId = 0;
-
-const state = {
-  phase: "layout",
-  round: 1,
-  duel: 1,
-  players: [],
-  setupSelection: new Set(),
-  discardSelection: new Set(),
-  winnerMessage: "",
-  lastDuelResult: null,
-  log: []
-};
+const { attack: ORDINARY_ATTACK_COUNT, absoluteAttack: ABSOLUTE_ATTACK_COUNT,
+  absolute: ABSOLUTE_DEFENSE_COUNT, reflect: REFLECT_COUNT } = FIXED_COUNTS;
+let state = { players: [] };
+let sortedHand = false, parked = null, practicePage = 'drill';
 
 const defaultConfigs = [
   { defense: 10 },
@@ -109,6 +49,11 @@ const saveGameButton = document.querySelector("#saveGame");
 const loadGameButton = document.querySelector("#loadGame");
 const saveStatus = document.querySelector("#saveStatus");
 const loadStatus = document.querySelector("#loadStatus");
+const lanServerUrl = document.querySelector("#lanServerUrl");
+const lanRoomId = document.querySelector("#lanRoomId");
+const createLanRoom = document.querySelector("#createLanRoom");
+const joinLanRoom = document.querySelector("#joinLanRoom");
+const lanStatus = document.querySelector("#lanStatus");
 const phaseTitle = document.querySelector("#phaseTitle");
 const phaseHint = document.querySelector("#phaseHint");
 const mainAction = document.querySelector("#mainAction");
@@ -125,7 +70,115 @@ const duelResultTitle = document.querySelector("#duelResultTitle");
 const duelResultBody = document.querySelector("#duelResultBody");
 const cardPreview = document.querySelector("#cardPreview");
 
+const online = {
+  active: false,
+  roomId: "", status: "",
+  playerIndex: HUMAN
+};
+let localSession = null;
+let remoteSession = null;
+let authoritativeView = null;
+let draft = null;
+let lastModalGame = '';
+let tutorialMode = false;
+let review = null;
+const replayLibrary = createReplayLibrary({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
+let pendingEffect = null;
+let inspectMode = false;
+const settings = { preview: true, logs: true, highlight: true, motion: true, fast: false, forecast: true, sound: false, difficulty: 'normal', aiStyle: 'balanced' };
+try {
+  const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+  for (const key of ['preview', 'logs', 'highlight', 'motion', 'fast', 'forecast', 'sound']) if (typeof stored?.[key] === 'boolean') settings[key] = stored[key];
+  if (['easy','normal','hard'].includes(stored?.difficulty)) settings.difficulty = stored.difficulty;
+  if (typeof stored?.aiStyle === 'string' && Object.hasOwn(AI_STYLES, stored.aiStyle)) settings.aiStyle = stored.aiStyle;
+} catch { /* Defaults work without browser storage. */ }
+const effectOptions = {
+  face: card => ({ className: CARD_TYPES[card.type].className, markup: cardFaceMarkup(card) }),
+  motion: () => settings.motion, speed: () => settings.fast ? 2 : 1, sound: () => settings.sound
+};
+const battleEffects = createBattleEffects({
+  ...effectOptions, root: $('combatFx'), summary: $('combatSummary'),
+  boardFor: index => $(index === localPlayerIndex() ? 'player-1' : 'player-2'),
+  onChange: () => render()
+});
+function showNotice(text) { document.querySelector('#notice').textContent = text; }
+function persistSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, configs: [getConfig(HUMAN), getConfig(AI)] })); } catch { showNotice('设置已生效，但本机存储不可用。'); } }
+function replayOptions() { return { mode: online.active ? 'lan' : 'local', difficulty: online.active ? null : localSession?.difficulty || settings.difficulty, aiStyle: online.active ? null : localSession?.style || settings.aiStyle }; }
+function renderReview() { review?.render(); }
+function resetBoard() {
+  battleEffects.clear(false);
+  pendingEffect = null;
+  $('combatSummary').textContent = '';
+  authoritativeView = null;
+  state = { players: [] };
+  draft = null;
+  lastModalGame = '';
+  hideCardPreview();
+  tutorialMode = false;
+  setInspect(false);
+  sortedHand = false;
+  $('playerHand').replaceChildren();
+  $('continueGame').hidden = true;
+  $('tutorialHelp').open = false;
+  document.querySelector('.log-panel').open = false;
+  document.querySelectorAll('.deck-info').forEach(el => el.open = false);
+  showNotice('');
+}
+function disposeSession() {
+  localSession?.dispose(); remoteSession?.dispose();
+  localSession = null; remoteSession = null;
+  online.active = false; online.roomId = ''; online.playerIndex = HUMAN;
+  resetBoard();
+  resetLobby();
+}
+function parkLocal() {
+  if (localSession && !tutorialMode && state.phase !== 'gameover') {
+    parked = { session: localSession, draft, sortedHand };
+    localSession = null;
+  }
+}
+function restoreParked() {
+  if (!parked) return;
+  ({ session: localSession, draft, sortedHand } = parked);
+  parked = null;
+  updateView(localSession.view);
+}
+function updateView(nextView) {
+  if (authoritativeView?.gameId === nextView.gameId && nextView.history.length > authoritativeView.history.length) pendingEffect = nextView.lastDuelResult;
+  authoritativeView = nextView;
+  if (!tutorialMode && (nextView.lastDuelResult || nextView.outcome) &&
+    (nextView.gameId !== state.gameId || nextView.history.length !== state.history.length || !state.outcome && nextView.outcome)) {
+    replayLibrary.capture(nextView, replayOptions());
+  }
+  composeDraft();
+}
+function composeDraft() {
+  const composed = composeView(authoritativeView, draft, localPlayerIndex());
+  draft = composed.draft;
+  state = composed.display;
+  const player = state.players[localPlayerIndex()];
+  if (sortedHand) player.hand = [...player.hand].sort((a,b) => CARD_ORDER.indexOf(a.type) - CARD_ORDER.indexOf(b.type));
+  state.discardSelection = new Set(draft.discardIds);
+}
+function autoSave() {
+  if (!localSession || tutorialMode) return true;
+  try { localStorage.setItem(AUTO_SAVE_KEY, encodeSave(localSession)); return true; }
+  catch { showNotice('自动存档不可用，请保持当前页面打开。'); return false; }
+}
+
+function confirmAction(title, message, action, accept) {
+  const dialog = $('confirmDialog');
+  if (dialog.open) return;
+  $('confirmTitle').textContent = title;
+  $('confirmText').textContent = message;
+  $('confirmOk').textContent = action;
+  dialog.returnValue = 'cancel';
+  dialog.addEventListener('close', () => { if (dialog.returnValue === 'ok') accept(); }, { once: true });
+  dialog.showModal();
+}
+
 const detailCopy = {
+  storage: { kicker: '进度', title: '存档管理', intro: '继续本机对局，或单独保存当前进度。局域网进度由房间服务保管。' },
   rules: {
     kicker: "规则说明",
     title: "游戏说明",
@@ -139,91 +192,20 @@ const detailCopy = {
   settings: {
     kicker: "偏好",
     title: "游戏设置",
-    intro: "这些设置先作为调试期的界面入口保留，后续可以继续接入更多表现和辅助选项。"
+    intro: "界面偏好立即生效。关闭动画后，交锋将直接显示结算。"
   },
   pvp: {
     kicker: "模式",
     title: "双人对战",
-    intro: "本地双人模式入口。当前版本先保留栏目，后续可以在这里接入双方同屏或热座对战。"
+    intro: "创建或加入局域网房间，双方各自准备后开始对战。"
   },
   ai: {
     kicker: "模式",
     title: "对战 AI",
-    intro: "使用当前牌组配置开始 PVE。需要改牌组时，可以先进入牌组配置。"
+    intro: "双方暗置两张，翻开一张，再各自决定打出哪张。两张布置牌都会消耗。"
   },
-  save: {
-    kicker: "存档",
-    title: "保存游戏",
-    intro: "把当前正在进行的对局保存到本机浏览器，方便之后继续调试。"
-  },
-  load: {
-    kicker: "存档",
-    title: "读取游戏",
-    intro: "读取最近一次保存的本机存档，并恢复到对应回合与阶段。"
-  }
+  practice: { kicker: '练习', title: '练习与复盘', intro: '用固定局面练习拆招，或回看最近 20 局的公开交锋。' }
 };
-
-function makeCard(type, owner, index) {
-  nextCardId += 1;
-  return {
-    id: `${owner}-${type}-${index}-${nextCardId}`,
-    type,
-    revealed: false
-  };
-}
-
-function buildDeck(config, owner) {
-  const cards = [];
-  const counts = {
-    attack: ORDINARY_ATTACK_COUNT,
-    absoluteAttack: ABSOLUTE_ATTACK_COUNT,
-    defense: config.defense,
-    absolute: ABSOLUTE_DEFENSE_COUNT,
-    reflect: REFLECT_COUNT,
-    charge: FLEX_CARD_COUNT - config.defense
-  };
-
-  Object.entries(counts).forEach(([type, count]) => {
-    for (let i = 0; i < count; i += 1) {
-      cards.push(makeCard(type, owner, i));
-    }
-  });
-
-  return shuffle(cards);
-}
-
-function shuffle(cards) {
-  const result = [...cards];
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function draw(player, count) {
-  const drawn = player.deck.splice(0, count);
-  player.hand.push(...drawn);
-}
-
-function makePlayer(name, config, index, isAi = false) {
-  const deck = buildDeck(config, index);
-  const player = {
-    name,
-    isAi,
-    hp: 10,
-    deck,
-    discard: [],
-    hand: [],
-    staged: [null, null],
-    revealChoice: null,
-    playChoice: null,
-    charge: 0,
-    config
-  };
-  draw(player, 10);
-  return player;
-}
 
 function getConfig(index) {
   const builder = deckBuilders.querySelector(`[data-builder="${index}"]`);
@@ -234,26 +216,22 @@ function getConfig(index) {
 
 function renderDeckBuilders() {
   deckBuilders.innerHTML = "";
-  const labels = ["玩家牌组", "AI 牌组"];
+  const labels = ["我的牌组", "AI 牌组"];
   defaultConfigs.forEach((config, index) => {
     const builder = document.createElement("article");
     builder.className = "deck-builder";
     builder.dataset.builder = index;
     builder.innerHTML = `
       <h3>${labels[index]}</h3>
+      <label class="preset-row">构筑预设 <select data-preset><option value="">自定义</option><option value="10">均衡：普防 10 / 蓄力 7</option><option value="5">蓄力：普防 5 / 蓄力 12</option><option value="14">稳守：普防 14 / 蓄力 3</option></select></label>
       <label class="builder-row">
         <span>普通防御</span>
         <input data-field="defense" type="range" min="0" max="${FLEX_CARD_COUNT}" value="${config.defense}" />
         <strong data-value="defense">${config.defense}</strong>
       </label>
-      <div class="builder-total">
-        <span class="tiny-pill" data-total></span>
-        <span class="tiny-pill">普通进攻 ${ORDINARY_ATTACK_COUNT}</span>
-        <span class="tiny-pill">绝对进攻 ${ABSOLUTE_ATTACK_COUNT}</span>
-        <span class="tiny-pill">绝对防御 1</span>
-        <span class="tiny-pill">反弹 ${REFLECT_COUNT}</span>
-        <span class="tiny-pill" data-charge></span>
-      </div>
+      <div class="builder-balance"><i></i></div>
+      <div class="builder-total"><span data-total></span><span data-charge></span></div>
+      <div class="deck-strip"></div>
     `;
     deckBuilders.appendChild(builder);
   });
@@ -264,6 +242,7 @@ function renderDeckBuilders() {
 function handleBuilderInput(event) {
   if (!event.target.matches("input")) return;
   updateBuilders();
+  persistSettings();
 }
 
 function updateBuilders() {
@@ -273,584 +252,407 @@ function updateBuilders() {
     const total = ORDINARY_ATTACK_COUNT + ABSOLUTE_ATTACK_COUNT + defense + charge + ABSOLUTE_DEFENSE_COUNT + REFLECT_COUNT;
 
     builder.querySelector('[data-value="defense"]').textContent = defense;
+    builder.querySelector('[data-preset]').value = [5,10,14].includes(defense) ? String(defense) : '';
     builder.querySelector("[data-charge]").textContent = `蓄力 ${charge}`;
     builder.querySelector("[data-total]").textContent = `总数 ${total}/30`;
+    builder.querySelector(".builder-balance i").style.width = `${100 * defense / FLEX_CARD_COUNT}%`;
+    builder.querySelector(".deck-strip").innerHTML = deckStrip({defense});
   });
+  $('matchDecks').innerHTML = [HUMAN, AI].map(i =>
+    `<h3>${i === HUMAN ? '我的牌组' : 'AI 牌组'}</h3><div class="deck-strip">${deckStrip(getConfig(i))}</div>`).join('');
+  $('lanDeck').textContent = `我的牌组 · 普防 ${getConfig(HUMAN).defense} / 蓄力 ${FLEX_CARD_COUNT - getConfig(HUMAN).defense}`;
 }
 
 function showMainMenu() {
+  review?.stop();
+  battleEffects.clear(false);
+  window.scrollTo(0, 0);
   mainMenu.hidden = false;
-  setupPanel.hidden = true;
-  gameTable.hidden = true;
-  resultModal.hidden = true;
-  document.body.dataset.phase = "menu";
-  roundStatus.textContent = "主菜单";
+  setupPanel.hidden = gameTable.hidden = resultModal.hidden = true;
+  document.body.dataset.phase = 'menu';
   hideCardPreview();
-  updateStorageStatus();
+  const { resume, slots } = updateStorageStatus();
+  const live = authoritativeView;
+  $('menuContinue').hidden = !live && !resume && !online.active;
+  $('menuContinue').firstChild.textContent = live?.phase === 'gameover' ? '查看结算 ' :
+    online.active && !live ? '返回房间 ' : '继续游戏 ';
+  const source = live || resume;
+  const fallback = slots[0].status === 'invalid';
+  $('resumeSummary').textContent = online.active ? online.status :
+    source ? `${tutorialMode ? '引导局' : live ? '当前对局' : resume.key === SAVE_KEY ? '手动存档' : '自动存档'} · 第 ${source.round} 回合 · 第 ${source.duel} 次交锋 · ${PHASES[source.phase].title}` :
+      fallback ? '自动存档不可用，请查看存档管理。' : '';
+  $('resumeSummary').hidden = !$('resumeSummary').textContent;
 }
 
+function showPractice(page) {
+  review?.stop();
+  practicePage = page;
+  document.querySelectorAll('[data-practice]').forEach(button => {
+    const active = button.dataset.practice === page;
+    button.setAttribute('aria-pressed', String(active));
+    $(button.getAttribute('aria-controls')).hidden = !active;
+  });
+  if (page === 'review') renderReview();
+}
 function showDetail(target) {
-  const copy = detailCopy[target] || detailCopy.rules;
-  mainMenu.hidden = true;
+  battleEffects.clear(false);
+  hideCardPreview();
+  window.scrollTo(0, 0);
+  const copy = detailCopy[target];
+  mainMenu.hidden = gameTable.hidden = resultModal.hidden = true;
   setupPanel.hidden = false;
-  gameTable.hidden = true;
-  resultModal.hidden = true;
+  document.body.dataset.phase = 'detail';
+  setupPanel.dataset.page = target;
   detailKicker.textContent = copy.kicker;
   detailTitle.textContent = copy.title;
   detailIntro.textContent = copy.intro;
-  detailPanels.forEach((panel) => {
-    panel.hidden = panel.dataset.detailPanel !== target;
-  });
+  detailPanels.forEach(panel => { panel.hidden = panel.dataset.detailPanel !== target; });
   roundStatus.textContent = copy.title;
+  $('continueGame').hidden = !authoritativeView;
   setupPanel.scrollTop = 0;
-  updateStorageStatus();
+  if (target === 'storage') updateStorageStatus();
+  if (target === 'practice') showPractice(practicePage);
+  if (target === 'pvp') { refreshLobby(); warmCards(); }
+  backToMenu.focus({ preventScroll: true });
 }
 
+function describeSlot(slot) {
+  if (slot.status === 'empty') return '暂无进度';
+  if (slot.status === 'invalid') return '无法读取 · ' + slot.error;
+  const time = Number.isFinite(Date.parse(slot.savedAt)) ? new Date(slot.savedAt).toLocaleString('zh-CN') : '旧版存档';
+  const difficulty = { easy: '简单', normal: '普通', hard: '困难' }[slot.difficulty];
+  return `${time}\n第 ${slot.round} 回合 · 第 ${slot.duel} 次交锋 · ${PHASES[slot.phase].title}\n${difficulty} · 我方生命 ${slot.hp[0]} / 对手 ${slot.hp[1]}`;
+}
 function updateStorageStatus() {
-  const hasGame = state.players.length > 0 && state.phase !== "gameover";
-  const saved = localStorage.getItem(SAVE_KEY);
-  if (saveStatus) {
-    saveStatus.textContent = hasGame
-      ? `当前可保存：第 ${state.round} 回合 / 第 ${state.duel} 对局。`
-      : "当前没有正在进行的对局。开始一局游戏后，可以回到这里保存。";
+  const info = inspectSaves(safeRead);
+  const [automatic, manual] = info.slots;
+  $('autoStatus').textContent = describeSlot(automatic);
+  loadStatus.textContent = describeSlot(manual);
+  saveGameButton.disabled = !localSession || tutorialMode || state.phase === 'gameover';
+  saveStatus.textContent = online.active ? '联机进度由房间保管。离开房间后可以读取单机进度。' :
+    tutorialMode ? '引导对局不会写入正式存档。' : saveGameButton.disabled ? '单机对战开始后可以另存一份进度。' :
+      `保存至手动存档 · 第 ${state.round} 回合 / 第 ${state.duel} 次交锋，保留至上一次确认。`;
+  const canLoad = slot => !online.active && ['active','finished'].includes(slot.status);
+  loadGameButton.disabled = !canLoad(manual);
+  $('loadAuto').disabled = !canLoad(automatic);
+  return info;
+}
+function safeRead(key) { try { return localStorage.getItem(key); } catch { return null; } }
+
+function localPlayerIndex() {
+  return online.active ? online.playerIndex : HUMAN;
+}
+
+function setLanStatus(message) {
+  online.status = message;
+  lanStatus.textContent = message;
+  $('battleStatus').textContent = message;
+  if (online.active && !mainMenu.hidden) $('resumeSummary').textContent = message;
+}
+function refreshLobby() {
+  const inRoom = online.active;
+  const seat = remoteSession?.room?.seats?.[online.playerIndex];
+  const busy = !!remoteSession?.connecting;
+  createLanRoom.disabled = joinLanRoom.disabled = inRoom || busy;
+  lanServerUrl.disabled = lanRoomId.disabled = $('desktopHost').disabled = inRoom || busy;
+  $('resumeLan').disabled = busy || !!remoteSession?.attached;
+  $('readyLan').disabled = !remoteSession?.attached || !seat || seat.ready || !!remoteSession.view;
+  $('leaveLan').disabled = !inRoom;
+}
+function resetLobby() {
+  $('roomInfo').textContent = '创建或加入后显示双方牌组。';
+  setLanStatus('尚未连接局域网服务器。');
+  refreshLobby();
+}
+function handleRoom(message) {
+  if (!online.active) {
+    parkLocal();
+    localSession?.dispose(); localSession = null;
+    resetBoard();
   }
-  if (loadStatus) {
-    loadStatus.textContent = saved ? "检测到本机存档，可以读取继续。" : "当前没有可读取的本机存档。";
-  }
+  online.active = true;
+  online.roomId = message.roomId;
+  online.playerIndex = message.playerIndex;
+  lanRoomId.value = message.roomId;
+  const label = message.playerIndex === 0 ? '玩家一' : '玩家二';
+  const status = { waiting: '等待玩家加入。', lobby: '双方确认牌组并准备后开始。', playing: '对局进行中。', paused: '对手断线，最多等待 60 秒。', finished: '本局结束。' }[message.status];
+  setLanStatus(`${message.roomId} · ${label} · ${status}`);
+  $('roomInfo').textContent = message.seats.map((seat, i) => seat ? `玩家${i + 1} · 普防 ${seat.config.defense} / 蓄力 ${17 - seat.config.defense} · ${seat.connected ? seat.ready ? '已准备' : '未准备' : '断线'}` : `玩家${i + 1} · 空席位`).join('\n');
+  refreshLobby();
+  resultRestart.disabled = message.seats.some(seat => !seat?.connected) || message.seats[message.playerIndex].rematch;
+  resultRestart.textContent = message.seats[message.playerIndex].rematch ? '等待对手同意重赛' : '邀请重赛';
+  if (!mainMenu.hidden) showMainMenu();
 }
-
-function openMenuTarget(target) {
-  showDetail(target);
+function applyOnlineState(nextState) {
+  const freshGame = authoritativeView?.gameId !== nextState.gameId;
+  if (freshGame) resetBoard();
+  if (authoritativeView?.phase !== nextState.phase) setInspect(false);
+  updateView(nextState);
+  if (freshGame) enterBattle();
+  else if (!gameTable.hidden) render();
+  else if (!mainMenu.hidden) showMainMenu();
 }
-
-function startGame() {
-  nextCardId = 0;
-  state.round = 1;
-  state.duel = 1;
-  state.phase = "layout";
-  state.setupSelection = new Set();
-  state.discardSelection = new Set();
-  state.winnerMessage = "";
-  state.lastDuelResult = null;
-  state.log = ["你和 AI 洗牌，各抽 10 张，第一回合开始。"];
-  state.players = [
-    makePlayer("玩家", getConfig(HUMAN), HUMAN),
-    makePlayer("AI 对手", getConfig(AI), AI, true)
-  ];
-  setupPanel.hidden = true;
-  gameTable.hidden = false;
-  render();
-}
-
-function restartGame() {
-  mainMenu.hidden = false;
-  setupPanel.hidden = true;
-  gameTable.hidden = true;
-  resultModal.hidden = true;
-  roundStatus.textContent = "主菜单";
-  state.players = [];
-  state.winnerMessage = "";
-  state.lastDuelResult = null;
-  state.log = [];
-  renderDeckBuilders();
-  updateStorageStatus();
-}
-
-function saveGame() {
-  if (!state.players.length || state.phase === "gameover") {
-    if (saveStatus) saveStatus.textContent = "没有可保存的进行中对局。";
-    return;
-  }
-  const snapshot = {
-    nextCardId,
-    state: {
-      ...state,
-      setupSelection: [...state.setupSelection],
-      discardSelection: [...state.discardSelection]
+function connectionFor(url) {
+  if (remoteSession?.url === new URL(url).href) return remoteSession;
+  if (online.active) throw new Error('请先退出当前房间。');
+  const connection = new RemoteSession(url, {
+    onStatus: text => { if (remoteSession === connection) setLanStatus(text); },
+    onRoom: room => { if (remoteSession === connection) handleRoom(room); },
+    onView: view => { if (remoteSession === connection) applyOnlineState(view); },
+    onConnection: () => {
+      if (remoteSession !== connection) return;
+      refreshLobby();
+      if (online.active && !gameTable.hidden) render();
     },
-    savedAt: new Date().toISOString()
-  };
-  localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
-  if (saveStatus) saveStatus.textContent = `已保存：第 ${state.round} 回合 / 第 ${state.duel} 对局。`;
-  if (loadStatus) loadStatus.textContent = "检测到本机存档，可以读取继续。";
+    onError: text => {
+      if (remoteSession !== connection) return;
+      if (online.active && !connection.room) {
+        disposeSession(); restoreParked(); showDetail('pvp');
+      }
+      setLanStatus(text);
+    }
+  });
+  remoteSession?.dispose();
+  remoteSession = connection;
+  return connection;
+}
+async function enterRoom(mode) {
+  const roomId = lanRoomId.value.trim().toUpperCase();
+  if (mode === 'join' && !roomId) { setLanStatus('请输入房间号。'); return; }
+  let connection;
+  try {
+    connection = connectionFor(lanServerUrl.value.trim());
+    const request = mode === 'resume' ? connection.resumeSaved() :
+      mode === 'join' ? connection.join(roomId, getConfig(HUMAN)) : connection.create(getConfig(HUMAN));
+    refreshLobby();
+    const ok = await request;
+    if (mode === 'resume' && !ok) throw new Error('此标签页在该地址没有可恢复的房间。');
+  } catch (error) {
+    if (!connection || remoteSession === connection) setLanStatus(error instanceof TypeError ? '请输入完整的 ws:// 或 wss:// 地址。' : error.message);
+  } finally { refreshLobby(); }
+}
+function enterBattle() {
+  review?.stop();
+  warmCards();
+  setInspect(false);
+  mainMenu.hidden = setupPanel.hidden = resultModal.hidden = true;
+  gameTable.hidden = false;
+  if (settings.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Decode once on battle entry, not while the player is browsing menus.
+    combatArt ||= new Image();
+    if (!combatArt.src) combatArt.src = new URL('./assets/ui/combat-materials-v1.webp', import.meta.url).href;
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+let combatArt, cardArt;
+function warmCards() {
+  if (cardArt) return;
+  cardArt = new Image();
+  cardArt.src = new URL('./assets/cards/card-art-sheet-v2.webp', import.meta.url).href;
+  cardArt.decode().catch(() => { cardArt = null; });
 }
 
-function loadGame() {
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) {
-    if (loadStatus) loadStatus.textContent = "没有找到本机存档。";
+function requestStart(tutorial = false) {
+  if (online.active) {
+    showDetail('pvp');
+    setLanStatus('切换到单机前，请先退出当前房间。对战中退出将判负。');
     return;
   }
+  const auto = !tutorial && inspectSaves(safeRead).slots[0];
+  if (!tutorial && (parked || (localSession && !tutorialMode && state.phase !== 'gameover') || ['active', 'invalid'].includes(auto.status))) {
+    confirmAction('开始新对局？', '将替换当前单机进度和自动存档。手动存档会保留。', '开始新对局', () => startGame());
+  } else startGame(tutorial);
+}
+function startGame(tutorial = false) {
+  if (tutorial) parkLocal();
+  else { parked?.session.dispose(); parked = null; }
+  disposeSession();
+  tutorialMode = tutorial;
+  $('tutorialHelp').open = tutorial;
+  localSession = new LocalSession(tutorialMode ? [{defense:10},{defense:9}] : [getConfig(HUMAN), getConfig(AI)], { difficulty: tutorialMode ? 'easy' : settings.difficulty, style: tutorialMode ? 'balanced' : settings.aiStyle, ...(tutorialMode ? {seed:12345} : {}) });
+  if (tutorialMode) {
+    ['attack','defense','charge','reflect'].forEach((type, index) => {
+      const p = localSession.game.players[HUMAN], handIndex = p.hand.findIndex((c,i)=>i>=index&&c.type===type);
+      if (handIndex >= 0) [p.hand[index],p.hand[handIndex]]=[p.hand[handIndex],p.hand[index]];
+      else { const deckIndex=p.deck.findIndex(c=>c.type===type); if(deckIndex>=0)[p.hand[index],p.deck[deckIndex]]=[p.deck[deckIndex],p.hand[index]]; }
+    });
+    localSession.initialGame = structuredClone(localSession.game);
+  }
+  updateView(localSession.view);
+  enterBattle();
+  autoSave();
+}
+
+function exitSession(toLobby = false) {
+  function leave() {
+    if (!autoSave() && state.phase !== 'gameover') { showMainMenu(); return; }
+    disposeSession();
+    restoreParked();
+    if (toLobby) { showDetail('pvp'); setLanStatus('已退出房间。'); }
+    else showMainMenu();
+  }
+  if (online.active && authoritativeView && state.phase !== 'gameover') {
+    confirmAction('退出房间并认输？', '本局会立即结束，对手获胜。返回主菜单可以保留席位。', '退出并认输', leave);
+  } else leave();
+}
+function saveGame() {
+  if (!localSession || tutorialMode || state.phase === 'gameover') return;
+  function write() {
+    try { localStorage.setItem(SAVE_KEY, encodeSave(localSession)); }
+    catch { saveStatus.textContent = '保存失败，本机存储不可用。'; return; }
+    updateStorageStatus();
+    saveStatus.textContent = '已保存至手动存档，进度保留至上一次确认。';
+  }
+  if (safeRead(SAVE_KEY)) confirmAction('覆盖手动存档？', '之前的手动存档会被替换。', '覆盖保存', write);
+  else write();
+}
+function loadGame(key) {
+  if (online.active) return;
   try {
-    const snapshot = JSON.parse(raw);
-    nextCardId = snapshot.nextCardId || 0;
-    Object.assign(state, snapshot.state);
-    state.setupSelection = new Set(snapshot.state.setupSelection || []);
-    state.discardSelection = new Set(snapshot.state.discardSelection || []);
-    mainMenu.hidden = true;
-    setupPanel.hidden = true;
-    gameTable.hidden = false;
-    resultModal.hidden = true;
-    render();
+    const snapshot = decodeSave(safeRead(key));
+    const restored = new LocalSession(null, { saved: snapshot });
+    const view = restored.view;
+    disposeSession();
+    parked?.session.dispose(); parked = null;
+    localSession = restored;
+    updateView(view);
+    enterBattle();
   } catch (error) {
-    if (loadStatus) loadStatus.textContent = "读取失败：存档内容不可用。";
+    updateStorageStatus();
+    showNotice(`读取失败，原对局已保留。${error.message}`);
   }
 }
 
-function resetDuelChoices() {
-  state.setupSelection = new Set();
-  state.players.forEach((player) => {
-    player.staged = [null, null];
-    player.revealChoice = null;
-    player.playChoice = null;
-  });
-}
-
-function beginNextDuel() {
-  state.duel += 1;
-  state.phase = "layout";
-  resetDuelChoices();
-}
-
-function beginDiscard() {
-  state.phase = "discard";
-  state.discardSelection = new Set();
-  state.players.forEach((player) => draw(player, 10));
-  state.log.unshift(`第 ${state.round} 回合结束，双方各抽 10 张。请选择 2 张弃牌。`);
-}
-
-function beginNextRound() {
-  state.round += 1;
-  state.duel = 1;
-  state.phase = "layout";
-  state.lastDuelResult = null;
-  state.players.forEach((player) => {
-    player.charge = Math.max(0, player.charge - 1);
-    player.revealChoice = null;
-    player.playChoice = null;
-    player.staged = [null, null];
-  });
-  state.setupSelection = new Set();
-  state.log.unshift(`第 ${state.round} 回合开始，双方剩余蓄力各减少 1 层。`);
-}
-
-function endByHpOrRounds() {
-  const [human, ai] = state.players;
-  let message = "";
-  if (human.hp <= 0 || ai.hp <= 0) {
-    if (human.hp <= 0 && ai.hp <= 0) {
-      if (human.hp === ai.hp) message = "双方同时倒下，平局。";
-      else message = human.hp > ai.hp ? "双方同时倒下，你以剩余生命优势获胜。" : "双方同时倒下，AI 以剩余生命优势获胜。";
-    } else {
-      message = human.hp <= 0 ? "你的生命归零，AI 获胜。" : "AI 生命归零，你获胜。";
-    }
-  } else if (state.round >= 3 && state.duel >= 4) {
-    if (human.hp === ai.hp) message = "三个回合结束，生命值相同，平局。";
-    else message = human.hp > ai.hp ? "三个回合结束，你的生命值更高，获胜。" : "三个回合结束，AI 的生命值更高，AI 获胜。";
+function resumeGame() {
+  if (authoritativeView) { lastModalGame = ''; enterBattle(); }
+  else if (online.active) showDetail('pvp');
+  else {
+    const { resume } = inspectSaves(safeRead);
+    if (resume) loadGame(resume.key);
+    else showDetail('storage');
   }
-
-  if (!message) return false;
-  state.phase = "gameover";
-  state.winnerMessage = message;
-  state.log.unshift(message);
-  return true;
-}
-
-function cardLabel(card) {
-  return CARD_TYPES[card.type].name;
-}
-
-function isAttack(card) {
-  return card?.type === "attack" || card?.type === "absoluteAttack";
-}
-
-function cardArt(type) {
-  const art = {
-    attack: `
-      <svg class="card-art-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="attackBlade" x1="18" y1="82" x2="82" y2="18">
-            <stop offset="0" stop-color="#5e100d" />
-            <stop offset="0.45" stop-color="#f6d0a0" />
-            <stop offset="1" stop-color="#f04232" />
-          </linearGradient>
-        </defs>
-        <path class="slash slash-a" d="M16 70 C34 55 49 39 67 17" />
-        <path class="slash slash-b" d="M25 81 C43 64 62 45 84 24" />
-        <path d="M21 79 L68 24 L82 18 L76 33 L31 86 Z" fill="url(#attackBlade)" />
-        <path d="M19 82 L31 70 L39 78 L27 90 Z" fill="#5b2215" />
-        <path d="M39 65 L51 77" stroke="#ffe6b2" stroke-width="5" stroke-linecap="round" />
-      </svg>
-    `,
-    defense: `
-      <svg class="card-art-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="defenseShield" x1="22" y1="16" x2="78" y2="90">
-            <stop offset="0" stop-color="#c7ecff" />
-            <stop offset="0.48" stop-color="#2e7ec2" />
-            <stop offset="1" stop-color="#0d2f5f" />
-          </linearGradient>
-        </defs>
-        <path d="M50 12 L79 25 L74 61 C70 76 59 86 50 91 C41 86 30 76 26 61 L21 25 Z" fill="url(#defenseShield)" />
-        <path d="M50 20 L68 29 L64 58 C61 69 55 76 50 80 Z" fill="rgba(255,255,255,0.26)" />
-        <path d="M25 35 H75 M31 60 H69" stroke="#eaf7ff" stroke-width="4" stroke-linecap="round" opacity=".72" />
-      </svg>
-    `,
-    absolute: `
-      <svg class="card-art-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <radialGradient id="absoluteWard" cx="50%" cy="45%" r="52%">
-            <stop offset="0" stop-color="#fff2ff" />
-            <stop offset="0.48" stop-color="#8b61f0" />
-            <stop offset="1" stop-color="#2b174f" />
-          </radialGradient>
-        </defs>
-        <path d="M50 10 L82 26 L76 64 C71 79 59 89 50 94 C41 89 29 79 24 64 L18 26 Z" fill="url(#absoluteWard)" />
-        <path d="M50 20 L70 31 L66 59 C62 70 55 78 50 82 C45 78 38 70 34 59 L30 31 Z" fill="rgba(255,255,255,.2)" />
-        <circle cx="50" cy="52" r="22" fill="none" stroke="#f6ddff" stroke-width="5" />
-        <path d="M34 52 H66 M50 36 V68" stroke="#f6ddff" stroke-width="4" stroke-linecap="round" />
-      </svg>
-    `,
-    charge: `
-      <svg class="card-art-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <radialGradient id="chargeCore" cx="50%" cy="50%" r="52%">
-            <stop offset="0" stop-color="#fff7b7" />
-            <stop offset="0.5" stop-color="#f0b91f" />
-            <stop offset="1" stop-color="#7b4200" />
-          </radialGradient>
-        </defs>
-        <circle cx="50" cy="50" r="35" fill="url(#chargeCore)" />
-        <circle cx="50" cy="50" r="43" fill="none" stroke="#f6d777" stroke-width="4" stroke-dasharray="10 7" />
-        <path d="M57 12 L29 53 H48 L41 88 L72 42 H53 Z" fill="#fff2a1" stroke="#7b4200" stroke-width="3" stroke-linejoin="round" />
-      </svg>
-    `
-  };
-  return art[type] || "";
 }
 
 function cardBackLogo() {
-  return `
-    <svg class="back-logo" viewBox="0 0 100 100" aria-hidden="true">
-      <defs>
-        <linearGradient id="backGold" x1="15" y1="85" x2="85" y2="15">
-          <stop offset="0" stop-color="#6f4b1d" />
-          <stop offset="0.52" stop-color="#f2d48a" />
-          <stop offset="1" stop-color="#b98734" />
-        </linearGradient>
-      </defs>
-      <circle cx="50" cy="50" r="36" fill="none" stroke="url(#backGold)" stroke-width="5" />
-      <circle cx="50" cy="50" r="23" fill="none" stroke="url(#backGold)" stroke-width="2.5" stroke-dasharray="8 5" />
-      <path d="M24 77 L76 25 M24 25 L76 77" stroke="url(#backGold)" stroke-width="7" stroke-linecap="round" />
-      <path d="M71 20 L82 18 L80 29 M29 82 L18 84 L20 73 M18 18 L30 20 L21 29 M82 84 L70 82 L79 73" fill="none" stroke="url(#backGold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="50" y="55" text-anchor="middle" fill="#f6e7bd" font-size="16" font-weight="900">DUEL</text>
-    </svg>
-  `;
+  return '<span class="back-label">背面朝上</span>';
 }
 
-function cardFaceMarkup(card, options = {}) {
+function cardFaceMarkup(card) {
   const type = CARD_TYPES[card.type];
-  const desc = options.compact ? "" : `<span class="card-desc">${type.desc}</span>`;
   return `
-    <span class="card-corner">${type.mark}</span>
+    <span class="card-corner">${icon(card.type)}</span>
     <span class="card-title">${type.name}</span>
-    ${desc}
-    <span class="card-mark">${type.mark}</span>
+    <span class="card-keyword">${CARD_KEYWORDS[card.type]}</span>
   `;
 }
 
-function isDefense(card) {
-  return card.type === "defense" || card.type === "absolute";
+function setInspect(value) {
+  inspectMode = value;
+  $('inspectHand').setAttribute('aria-pressed', String(value));
+  $('inspectHand').textContent = value ? '返回选牌' : '查看详情';
+  hideCardPreview();
 }
-
-function isReflect(card) {
-  return card?.type === "reflect";
+function canSelect() {
+  return !battleEffects.playing && state.phase !== 'gameover' &&
+    !state.players[localPlayerIndex()]?.submitted && (!online.active || remoteSession?.playable);
 }
-
-function hpText(player) {
-  return `${player.name} 当前 HP ${Math.max(0, player.hp)}`;
-}
-
-function attackBlocked(attackCard, storedCharge, defenderCard) {
-  if (!isDefense(defenderCard)) return false;
-  if (attackCard.type === "absoluteAttack") {
-    if (defenderCard.type === "defense") return false;
-    return storedCharge < 3;
-  }
-  if (defenderCard.type === "absolute") return true;
-  return storedCharge < 3;
-}
-
-function resolveAttack(attackerIndex, defenderIndex, playedCards, entries) {
-  const attacker = state.players[attackerIndex];
-  const defender = state.players[defenderIndex];
-  const attackCard = playedCards[attackerIndex];
-  const defenseCard = playedCards[defenderIndex];
-  if (!isAttack(attackCard)) return;
-
-  const storedCharge = attacker.charge;
-  const damage = 1 + storedCharge;
-  if (isReflect(defenseCard)) {
-    const reflectedDamage = Math.min(damage, 2);
-    attacker.hp -= reflectedDamage;
-    entries.push(`${defender.name} 的反弹触发，将 ${attacker.name} 的${cardLabel(attackCard)}伤害反弹，造成 ${reflectedDamage} 点伤害。${hpText(attacker)}。`);
-  } else if (attackBlocked(attackCard, storedCharge, defenseCard)) {
-    entries.push(`${attacker.name} 的${cardLabel(attackCard)}被 ${defender.name} 的${cardLabel(defenseCard)}挡住。`);
-  } else {
-    defender.hp -= damage;
-    entries.push(`${attacker.name} 的${cardLabel(attackCard)}命中，造成 ${damage} 点伤害。${hpText(defender)}。`);
-  }
-  attacker.charge = 0;
-}
-
-function resolveCharge(playerIndex, opponentIndex, playedCards, entries) {
-  const player = state.players[playerIndex];
-  if (playedCards[playerIndex].type !== "charge") return;
-  if (isAttack(playedCards[opponentIndex])) {
-    entries.push(`${player.name} 蓄力撞上进攻，蓄力无效。`);
-    return;
-  }
-  player.charge += 1;
-  entries.push(`${player.name} 蓄力成功，本回合蓄力为 ${player.charge}。`);
-}
-
-function resolveDuel() {
-  chooseAiPlay();
-  const playedCards = state.players.map((player) => player.staged[player.playChoice]);
-  const entries = [
-    `第 ${state.round} 回合第 ${state.duel} 对局：你打出${cardLabel(playedCards[HUMAN])}，AI 打出${cardLabel(playedCards[AI])}。`
-  ];
-  const resultRound = state.round;
-  const resultDuel = state.duel;
-
-  resolveAttack(HUMAN, AI, playedCards, entries);
-  resolveAttack(AI, HUMAN, playedCards, entries);
-  resolveCharge(HUMAN, AI, playedCards, entries);
-  resolveCharge(AI, HUMAN, playedCards, entries);
-
-  state.players.forEach((player) => {
-    player.staged.forEach((card) => {
-      card.revealed = false;
-      player.discard.push(card);
-    });
-  });
-
-  const resultText = entries.join(" ");
-  state.lastDuelResult = {
-    title: `第 ${resultRound} 回合 · 第 ${resultDuel} 对局`,
-    body: resultText
-  };
-  state.log.unshift(resultText);
-
-  if (endByHpOrRounds()) return;
-  if (state.duel < 4) {
-    beginNextDuel();
-  } else if (state.round < 3) {
-    beginDiscard();
-  } else {
-    endByHpOrRounds();
-  }
-}
-
-function cardScoreForAi(card, player, opponent) {
-  if (card.type === "attack" || card.type === "absoluteAttack") {
-    const pierceBonus = card.type === "absoluteAttack" ? 24 : 0;
-    return 40 + pierceBonus + player.charge * 18 + (opponent.hp <= 1 + player.charge ? 40 : 0);
-  }
-  if (card.type === "absolute") {
-    return 34 + (player.hp <= 5 ? 24 : 0);
-  }
-  if (card.type === "reflect") {
-    return 36 + (player.hp <= 5 ? 26 : 0);
-  }
-  if (card.type === "defense") {
-    return 28 + (player.hp <= 5 ? 18 : 0);
-  }
-  return 30 + (player.charge < 3 ? 12 : -12);
-}
-
-function chooseAiLayout() {
-  const ai = state.players[AI];
-  const human = state.players[HUMAN];
-  const scored = ai.hand.map((card, index) => ({
-    index,
-    score: cardScoreForAi(card, ai, human) + Math.random() * 18
-  }));
-  scored.sort((a, b) => b.score - a.score);
-  const chosen = scored.slice(0, 2).map((item) => item.index).sort((a, b) => b - a);
-  ai.staged = chosen.map((handIndex) => ai.hand[handIndex]).reverse();
-  chosen.forEach((handIndex) => ai.hand.splice(handIndex, 1));
-}
-
-function chooseAiReveal() {
-  const ai = state.players[AI];
-  const betterSlot =
-    ai.staged[0].type === "absoluteAttack" || ai.staged[0].type === "absolute"
-      ? 0
-      : ai.staged[1].type === "absoluteAttack" || ai.staged[1].type === "absolute"
-        ? 1
-        : Math.floor(Math.random() * 2);
-  ai.revealChoice = betterSlot;
-  ai.staged[betterSlot].revealed = true;
-}
-
-function chooseAiPlay() {
-  const ai = state.players[AI];
-  const human = state.players[HUMAN];
-  const humanVisible = human.staged[human.revealChoice];
-  const slotScores = ai.staged.map((card, index) => {
-    let score = cardScoreForAi(card, ai, human);
-    if (isAttack(humanVisible) && isReflect(card)) score += 64;
-    if (isAttack(humanVisible) && isDefense(card)) score += card.type === "absolute" ? 55 : 32;
-    if (humanVisible?.type === "charge" && isAttack(card)) score += 42;
-    if (humanVisible && isDefense(humanVisible) && card.type === "charge") score += 28;
-    if (isAttack(card) && ai.charge >= 3) score += 30;
-    return { index, score: score + Math.random() * 10 };
-  });
-  slotScores.sort((a, b) => b.score - a.score);
-  ai.playChoice = slotScores[0].index;
-}
-
-function chooseAiDiscard() {
-  const ai = state.players[AI];
-  const human = state.players[HUMAN];
-  const scored = ai.hand.map((card, index) => ({
-    index,
-    score: cardScoreForAi(card, ai, human) + Math.random() * 10
-  }));
-  scored.sort((a, b) => a.score - b.score);
-  const chosen = scored.slice(0, 2).map((item) => item.index).sort((a, b) => b - a);
-  chosen.forEach((handIndex) => {
-    const [card] = ai.hand.splice(handIndex, 1);
-    ai.discard.push(card);
-  });
-}
-
-function stageHumanCard(cardIndex) {
-  const human = state.players[HUMAN];
-  const emptySlot = human.staged.findIndex((card) => !card);
-  if (emptySlot === -1) return;
-  const [card] = human.hand.splice(cardIndex, 1);
-  card.revealed = false;
-  human.staged[emptySlot] = card;
-  human.revealChoice = null;
-  human.playChoice = null;
-}
-
-function returnHumanStagedCard(slotIndex) {
-  const human = state.players[HUMAN];
-  const card = human.staged[slotIndex];
-  if (!card) return;
-  card.revealed = false;
-  human.hand.push(card);
-  human.staged[slotIndex] = null;
-  human.revealChoice = null;
-  human.playChoice = null;
-}
-
 function handleCardClick(playerIndex, cardIndex) {
-  if (playerIndex !== HUMAN) return;
-
-  if (state.phase === "layout") {
-    stageHumanCard(cardIndex);
-  }
-
-  if (state.phase === "discard") {
-    if (state.discardSelection.has(cardIndex)) {
-      state.discardSelection.delete(cardIndex);
-    } else if (state.discardSelection.size < 2) {
-      state.discardSelection.add(cardIndex);
-    }
-  }
-
+  if (playerIndex !== localPlayerIndex() || battleEffects.playing) return;
+  const card = state.players[playerIndex].hand[cardIndex];
+  if (!card) return;
+  if (inspectMode) { showCardPreview(card, { currentTarget: $('playerHand').children[cardIndex] }); return; }
+  if (!canSelect()) return;
+  if (state.phase === 'layout') {
+    const emptySlot = draft.stagedIds.indexOf(null);
+    if (emptySlot === -1) return;
+    draft.stagedIds[emptySlot] = card.id;
+  } else if (state.phase === 'discard') {
+    if (draft.discardIds.includes(card.id)) draft.discardIds = draft.discardIds.filter(id => id !== card.id);
+    else if (draft.discardIds.length < 2) draft.discardIds.push(card.id);
+    else return;
+  } else return;
+  hideCardPreview();
+  playSound('select', settings.sound);
   render();
 }
-
 function handleSlotClick(playerIndex, slotIndex) {
-  if (playerIndex !== HUMAN) return;
-  const player = state.players[playerIndex];
-  if (!player.staged[slotIndex]) return;
-
-  if (state.phase === "layout") {
-    returnHumanStagedCard(slotIndex);
-  }
-
-  if (state.phase === "reveal") {
-    player.revealChoice = slotIndex;
-  }
-
-  if (state.phase === "choose") {
-    player.playChoice = slotIndex;
-  }
-
+  if (playerIndex !== localPlayerIndex() || battleEffects.playing) return;
+  const card = state.players[playerIndex].staged[slotIndex];
+  if (!card) return;
+  if (inspectMode) return;
+  if (!canSelect()) return;
+  if (state.phase === 'layout') draft.stagedIds[slotIndex] = null;
+  if (state.phase === 'reveal') draft.revealChoice = slotIndex;
+  if (state.phase === 'choose') draft.playChoice = slotIndex;
+  playSound('select', settings.sound);
+  hideCardPreview();
   render();
 }
-
-function confirmLayout() {
-  chooseAiLayout();
-  state.phase = "reveal";
-  state.setupSelection = new Set();
-  state.log.unshift(`你完成布置，AI 也放下了 2 张牌。`);
-}
-
-function confirmReveal() {
-  const human = state.players[HUMAN];
-  human.staged[human.revealChoice].revealed = true;
-  chooseAiReveal();
-  state.phase = "choose";
-  state.log.unshift(`双方各翻开一张牌：你翻开${cardLabel(human.staged[human.revealChoice])}，AI 翻开${cardLabel(state.players[AI].staged[state.players[AI].revealChoice])}。`);
-}
-
-function confirmDiscard() {
-  const human = state.players[HUMAN];
-  const chosen = [...state.discardSelection].sort((a, b) => b - a);
-  chosen.forEach((handIndex) => {
-    const [card] = human.hand.splice(handIndex, 1);
-    human.discard.push(card);
-  });
-  chooseAiDiscard();
-  beginNextRound();
+function undoChoice() {
+  if (inspectMode || !canSelect()) return;
+  if (state.phase === 'layout') {
+    const i = draft.stagedIds.findLastIndex(Boolean);
+    if (i >= 0) draft.stagedIds[i] = null;
+  }
+  if (state.phase === 'discard') draft.discardIds.pop();
+  if (state.phase === 'reveal') draft.revealChoice = null;
+  if (state.phase === 'choose') draft.playChoice = null;
+  hideCardPreview();
+  render();
 }
 
 function handleMainAction() {
-  if (state.phase === "layout") confirmLayout();
-  else if (state.phase === "reveal") confirmReveal();
-  else if (state.phase === "choose") resolveDuel();
-  else if (state.phase === "discard") confirmDiscard();
-  else if (state.phase === "gameover") restartGame();
+  if (!canAct()) return;
+  try {
+    if (state.phase === 'gameover') { if (online.active) remoteSession.rematch(); else requestStart(tutorialMode); }
+    else if (online.active) remoteSession.dispatch(selectedAction());
+    else { updateView(localSession.dispatch(selectedAction())); autoSave(); }
+  } catch (error) { showNotice(error.message); }
+  hideCardPreview();
   render();
+}
+function selectedAction() {
+  if (state.phase === 'layout') return { type: 'layout', cardIds: [...draft.stagedIds] };
+  if (state.phase === 'discard') return { type: 'discard', cardIds: [...draft.discardIds] };
+  return { type: state.phase === 'choose' ? 'play' : 'reveal', slot: state.phase === 'choose' ? draft.playChoice : draft.revealChoice };
 }
 
 function canAct() {
-  if (state.phase === "layout") return state.players[HUMAN].staged.every(Boolean);
-  if (state.phase === "reveal") return state.players[HUMAN].revealChoice !== null;
-  if (state.phase === "choose") return state.players[HUMAN].playChoice !== null;
-  if (state.phase === "discard") return state.discardSelection.size === 2;
+  if (battleEffects.playing || inspectMode) return false;
+  const player = state.players[localPlayerIndex()];
+  if (!player || player.submitted || (online.active && state.phase !== 'gameover' && !remoteSession?.playable)) return false;
+  if (state.phase === 'gameover') return !online.active || (remoteSession?.connected && remoteSession.room?.status === 'finished' && remoteSession.room.seats.every(s => s?.connected) && !remoteSession.room.seats[localPlayerIndex()].rematch);
+  if (state.phase === "layout") return player.staged.every(Boolean);
+  if (state.phase === "reveal") return player.revealChoice !== null;
+  if (state.phase === "choose") return player.playChoice !== null;
+  if (state.phase === "discard") return draft.discardIds.length === 2;
   return true;
 }
 
-function renderCard(card, selected, index, playerIndex) {
+function bindPreview(button, card) {
+  const show = event => { if (!inspectMode) queuePreview(card, event); };
+  const hide = () => { if (!inspectMode) hideCardPreview(); };
+  button.addEventListener('mouseenter', show);
+  button.addEventListener('mousemove', event => { if (!inspectMode) moveCardPreview(event); });
+  button.addEventListener('mouseleave', hide);
+  button.addEventListener('focus', show);
+  button.addEventListener('blur', hide);
+}
+
+function renderCard(card, selected, playerIndex) {
   const type = CARD_TYPES[card.type];
   const button = document.createElement("button");
   button.className = `card compact-card ${type.className}${selected ? " selected" : ""}`;
-  button.innerHTML = cardFaceMarkup(card, { compact: true });
-  button.addEventListener("click", () => handleCardClick(playerIndex, index));
-  if (playerIndex === HUMAN) {
-    button.addEventListener("mouseenter", (event) => showCardPreview(card, event));
-    button.addEventListener("mousemove", moveCardPreview);
-    button.addEventListener("mouseleave", hideCardPreview);
-  }
+  button.innerHTML = cardFaceMarkup(card);
+  button.dataset.cardId = card.id;
+  button.setAttribute('aria-label', `${type.name}：${cardDescription(card, state.rulesVersion)}`);
+  button.addEventListener("click", () => {
+    const currentIndex = state.players[playerIndex].hand.findIndex(value => value.id === card.id);
+    if (currentIndex >= 0) handleCardClick(playerIndex, currentIndex);
+  });
+  bindPreview(button, card);
   return button;
-}
-
-function renderHiddenHand(hand, count) {
-  hand.innerHTML = `
-    <div class="ai-hand">
-      <div class="ai-stack">${cardBackLogo()}</div>
-      <strong>AI 手牌隐藏</strong>
-      <span>${count} 张手牌</span>
-    </div>
-  `;
 }
 
 function renderSlot(slot, slotIndex, player, playerIndex) {
@@ -859,72 +661,122 @@ function renderSlot(slot, slotIndex, player, playerIndex) {
   element.dataset.slot = slotIndex;
 
   if (!slot) {
-    element.textContent = "等待布置";
-  } else if (slot.revealed || state.phase === "gameover") {
+    element.innerHTML = `<span class="empty-slot-number">0${slotIndex + 1}</span><span>等待布置</span>`;
+  } else if (slot.type !== 'back' && (slot.revealed || playerIndex === localPlayerIndex())) {
     const type = CARD_TYPES[slot.type];
     element.className = `slot ${type.className}`;
-    element.innerHTML = cardFaceMarkup(slot, { compact: true });
+    element.innerHTML = cardFaceMarkup(slot) + `<small class="visibility-label">${icon(slot.revealed ? 'eye' : 'private')}${slot.revealed ? '已公开' : '仅自己可见'}</small>`;
   } else {
     element.className = "slot back";
-    element.innerHTML = `${cardBackLogo()}<span class="back-label">背面朝上</span>`;
+    element.innerHTML = cardBackLogo();
   }
 
-  if (playerIndex === HUMAN && player.revealChoice === slotIndex && state.phase === "reveal") {
+  if (playerIndex === localPlayerIndex() && player.revealChoice === slotIndex && state.phase === "reveal") {
     element.classList.add("selected");
   }
-  if (playerIndex === HUMAN && player.playChoice === slotIndex && state.phase === "choose") {
+  if (playerIndex === localPlayerIndex() && player.playChoice === slotIndex && state.phase === "choose") {
     element.classList.add("play-choice");
   }
-  if (playerIndex === HUMAN && state.phase === "layout" && slot) {
+  if (playerIndex === localPlayerIndex() && state.phase === "layout" && slot && !player.submitted) {
     element.classList.add("returnable");
+    element.querySelector('.visibility-label').textContent = '点击收回';
+  }
+  if (player.submitted && playerIndex === localPlayerIndex() && slot) {
+    element.classList.add('locked');
+    element.insertAdjacentHTML('beforeend', `<span class="locked-label">${icon('lock')}已锁定</span>`);
   }
 
-  element.addEventListener("click", () => handleSlotClick(playerIndex, slotIndex));
-  if (playerIndex === HUMAN && slot) {
-    element.addEventListener("mouseenter", (event) => showCardPreview(slot, event));
-    element.addEventListener("mousemove", moveCardPreview);
-    element.addEventListener("mouseleave", hideCardPreview);
+  if (slot && playerIndex === localPlayerIndex() && !player.submitted && ['reveal','choose'].includes(state.phase)) {
+    const chosen = element.classList.contains('selected') || element.classList.contains('play-choice');
+    const label = state.phase === 'reveal' ? '即将公开' : '即将打出';
+    if (chosen) element.querySelector('.visibility-label').textContent = label;
+    element.dataset.key = slotIndex + 1;
   }
+  const mine = playerIndex === localPlayerIndex();
+  const visible = slot && slot.type !== 'back' && (mine || slot.revealed);
+  element.disabled = battleEffects.playing || !visible || (!inspectMode && (!mine || !canSelect()));
+  if (visible) {
+    bindPreview(element, slot);
+    element.addEventListener('click', event => {
+      if (inspectMode) showCardPreview(slot, event);
+      else if (mine) handleSlotClick(playerIndex, slotIndex);
+    });
+  }
+  element.setAttribute('aria-pressed', String(element.classList.contains('selected') || element.classList.contains('play-choice')));
+  element.setAttribute('aria-label', !slot ? `出牌区 ${slotIndex + 1}：等待布置` : slot.type === 'back' ? `对手出牌区 ${slotIndex + 1}：背面朝上` : `出牌区 ${slotIndex + 1}：${cardLabel(slot)}${slot.revealed ? '，已公开' : '，对手不可见'}`);
   return element;
 }
 
-function renderPlayer(player, playerIndex) {
-  const board = document.querySelector(`#player-${playerIndex + 1}`);
-  board.innerHTML = "";
-  const fragment = playerTemplate.content.cloneNode(true);
-  const header = fragment.querySelector(".player-header");
-  fragment.querySelector(".player-name").innerHTML = `<span>${player.name}</span><span class="hp-inline">HP ${Math.max(0, player.hp)}</span>`;
-  fragment.querySelector(".player-meta").textContent = `牌组：普攻 ${ORDINARY_ATTACK_COUNT} / 绝攻 ${ABSOLUTE_ATTACK_COUNT} / 普防 ${player.config.defense} / 绝防 ${ABSOLUTE_DEFENSE_COUNT} / 反弹 ${REFLECT_COUNT} / 蓄力 ${
-    FLEX_CARD_COUNT - player.config.defense
-  }`;
-  fragment.querySelector(".hp").remove();
-  fragment.querySelector(".deck-count").textContent = `牌库 ${player.deck.length}`;
-  fragment.querySelector(".discard-count").textContent = `弃牌 ${player.discard.length}`;
-  fragment.querySelector(".hand-count").textContent = `手牌 ${player.hand.length}`;
-  fragment.querySelector(".charge-count").textContent = `蓄力 ${player.charge}`;
-
-  const playZone = fragment.querySelector(".play-zone");
-  playZone.innerHTML = "";
-  player.staged.forEach((slot, slotIndex) => {
-    playZone.appendChild(renderSlot(slot, slotIndex, player, playerIndex));
-  });
-
-  const hand = fragment.querySelector(".hand");
-  if (player.isAi && state.phase !== "gameover") {
-    renderHiddenHand(hand, player.hand.length);
-    header.appendChild(hand);
-  } else {
-    player.hand.forEach((card, cardIndex) => {
-      const selected = state.phase === "discard" && state.discardSelection.has(cardIndex);
-      hand.appendChild(renderCard(card, selected, cardIndex, playerIndex));
-    });
-  }
-
-  board.appendChild(fragment);
+// Keep slot identity and keyboard focus across unrelated hand and lobby updates.
+const displayedSlots = new WeakMap();
+function updateSlot(zone, card, slotIndex, player, actor) {
+  const old = zone.children[slotIndex];
+  const last = displayedSlots.get(old);
+  const mode = [actor, state.phase, player.submitted, player.revealChoice, player.playChoice,
+    inspectMode, canSelect(), battleEffects.playing].join('/');
+  if (last && last.card === card && last.mode === mode) return;
+  const button = renderSlot(card, slotIndex, player, actor);
+  displayedSlots.set(button, { card, mode });
+  const focused = document.activeElement === old;
+  if (old) old.replaceWith(button);
+  else zone.appendChild(button);
+  if (focused && !button.disabled) button.focus({ preventScroll: true });
 }
 
+function renderPlayer(player, playerIndex) {
+  const boardId = playerIndex === localPlayerIndex() ? '#player-1' : '#player-2';
+  const board = document.querySelector(boardId);
+  if (!board.childElementCount) {
+    board.appendChild(playerTemplate.content.cloneNode(true));
+    board.querySelector('.player-name').innerHTML = '<span class="name-text"></span>';
+    board.querySelector('.player-avatar').innerHTML = icon(playerIndex === localPlayerIndex() ? 'defense' : 'attack');
+  }
+  board.querySelector('.name-text').textContent = player.name;
+  board.querySelector('.hp-value').textContent = `生命 ${Math.max(0, player.hp)}`;
+  board.querySelector('.hp-track i').style.width = `${Math.min(100, Math.max(0, player.hp) * 10)}%`;
+  board.querySelector(".player-meta").textContent = `牌组：普攻 ${ORDINARY_ATTACK_COUNT} / 绝攻 ${ABSOLUTE_ATTACK_COUNT} / 普防 ${player.config.defense} / 绝防 ${ABSOLUTE_DEFENSE_COUNT} / 反弹 ${REFLECT_COUNT} / 蓄力 ${
+    FLEX_CARD_COUNT - player.config.defense
+  }`;
+  const deckCount = player.deckCount;
+  const discardCount = player.discardCount;
+  const handCount = player.handCount;
+  board.querySelector(".deck-count").textContent = `牌库 ${deckCount}`;
+  board.querySelector(".discard-count").textContent = `弃牌 ${discardCount}`;
+  board.querySelector(".hand-count").textContent = `手牌 ${handCount}`;
+  board.querySelector('.charge-count').innerHTML = `<span>蓄力 <b>${player.charge}</b></span><span class="charge-pips" aria-hidden="true">${Array.from({length:3},(_,i)=>`<i class="${i < player.charge ? 'filled' : ''}"></i>`).join('')}</span>`;
+  board.querySelector('.charge-count').title = player.charge >= 3 ? '已达到击穿阈值；实际层数见数字' : '3 层蓄力达到击穿阈值';
+  board.querySelector('.charge-count').title += rulesFor(state.rulesVersion).decay ? '；本局跨回合减少 1 层' : '；本局跨回合保留蓄力';
+
+  board.classList.toggle('danger', player.hp <= 3);
+  board.classList.toggle('charged', player.charge >= 3);
+  const playZone = board.querySelector(".play-zone");
+  player.staged.forEach((slot, i) => updateSlot(playZone, slot, i, player, playerIndex));
+
+  if (playerIndex !== localPlayerIndex()) return;
+  const hand = $('playerHand');
+  $('handCount').textContent = `${handCount} 张 · 牌库 ${deckCount} · 弃牌 ${discardCount}`;
+  const existing = new Map([...hand.children].map(button => [button.dataset.cardId, button]));
+  const ids = new Set(player.hand.map(c => c.id));
+  for (const [id, button] of existing) if (!ids.has(id)) button.remove();
+  player.hand.forEach((card, i) => {
+    const selected = state.phase === 'discard' && state.discardSelection.has(card.id);
+    const button = existing.get(card.id) || renderCard(card, selected, playerIndex);
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+    const full = (state.phase === 'layout' && draft.stagedIds.every(Boolean)) ||
+      (state.phase === 'discard' && draft.discardIds.length === 2 && !selected);
+    button.disabled = battleEffects.playing || (!inspectMode && (!canSelect() || full || !['layout','discard'].includes(state.phase)));
+    if (button.disabled || inspectMode) delete button.dataset.key;
+    else button.dataset.key = KEYS[i];
+    if (hand.children[i] !== button) hand.insertBefore(button, hand.children[i] || null);
+  });
+}
+
+let renderedLog;
 function renderLog() {
-  battleLog.innerHTML = "";
+  if (state.log === renderedLog) return;
+  renderedLog = state.log;
+  battleLog.replaceChildren();
   state.log.slice(0, 18).forEach((entry) => {
     const item = document.createElement("li");
     item.textContent = entry;
@@ -932,19 +784,35 @@ function renderLog() {
   });
 }
 
+let previewTimer;
+function queuePreview(card, event) {
+  const { currentTarget, type } = event;
+  // Mouse clicks also fire focus. Only keyboard focus should open immediately.
+  if (type === 'focus' && !currentTarget.matches(':focus-visible')) return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    if (currentTarget.isConnected && !currentTarget.disabled && !inspectMode &&
+      currentTarget.matches(type === 'focus' ? ':focus-visible' : ':hover')) {
+      showCardPreview(card, { currentTarget });
+    }
+  }, type === 'focus' ? 0 : 260);
+}
 function showCardPreview(card, event) {
+  if (gameTable.hidden || !resultModal.hidden || battleEffects.playing || (!inspectMode && (!settings.preview || !matchMedia('(hover: hover)').matches))) return;
   const type = CARD_TYPES[card.type];
-  cardPreview.className = `card-preview ${type.className}`;
-  cardPreview.innerHTML = cardFaceMarkup(card);
+  cardPreview.className = `card-preview${inspectMode ? ' inspection-preview' : ''}`;
+  cardPreview.innerHTML = `<div class="preview-heading"><strong>卡牌详情</strong><button class="preview-close" aria-label="关闭卡牌详情" ${inspectMode ? '' : 'hidden'}>关闭</button></div><div class="preview-art card ${type.className}">${cardFaceMarkup(card)}</div><p class="preview-description">${cardDescription(card, state.rulesVersion)}</p>`;
+  cardPreview.querySelector('.preview-close').addEventListener('click', hideCardPreview);
   cardPreview.hidden = false;
-  moveCardPreview(event);
+  const rect = event.currentTarget.getBoundingClientRect();
+  moveCardPreview({ clientX: Number.isFinite(event.clientX) ? event.clientX : rect.right, clientY: Number.isFinite(event.clientY) ? event.clientY : rect.top });
 }
 
 function moveCardPreview(event) {
   if (cardPreview.hidden) return;
   const offset = 18;
-  const previewWidth = 176;
-  const previewHeight = 252;
+  const previewWidth = cardPreview.offsetWidth;
+  const previewHeight = cardPreview.offsetHeight;
   let left = event.clientX + offset;
   let top = event.clientY + offset;
   if (left + previewWidth > window.innerWidth - 8) {
@@ -958,21 +826,71 @@ function moveCardPreview(event) {
 }
 
 function hideCardPreview() {
+  clearTimeout(previewTimer);
   cardPreview.hidden = true;
 }
 
 function render() {
-  if (!state.players.length) return;
+  if (authoritativeView) composeDraft();
+  if (!state.players.length || gameTable.hidden) return;
+  if (pendingEffect) {
+    setInspect(false);
+    const result = pendingEffect;
+    pendingEffect = null;
+    battleEffects.show(result, state.players, localPlayerIndex());
+    if (battleEffects.playing) return;
+  }
   const phase = PHASES[state.phase];
   document.body.dataset.phase = state.phase;
-  roundStatus.textContent = state.phase === "gameover" ? "游戏结束" : `回合 ${state.round} / 对局 ${state.duel}`;
-  phaseTitle.textContent = phase.title;
-  phaseHint.textContent = phase.hint;
-  mainAction.textContent = phase.action;
+  $('continueGame').hidden = true;
+  const position = battleEffects.playing ? state.history.at(-1) : state;
+  roundStatus.textContent = state.phase === 'gameover' && !battleEffects.playing ? '游戏结束' :
+    `${tutorialMode ? '引导 · ' : ''}回合 ${position.round}/3 · 交锋 ${position.duel}/4`;
+  const localPlayer = state.players[localPlayerIndex()];
+  const total = ['layout', 'discard'].includes(state.phase) ? 2 : 1;
+  const count = state.phase === 'layout' ? localPlayer.staged.filter(Boolean).length :
+    state.phase === 'discard' ? draft.discardIds.length :
+    Number((state.phase === 'reveal' ? localPlayer.revealChoice : localPlayer.playChoice) !== null);
+  const selected = `${count}/${total}`;
+  phaseTitle.textContent = inspectMode ? '查看详情' : phase.title;
+  phaseHint.textContent = inspectMode ? '点击卡牌查看效果，返回选牌后可操作。' :
+    localPlayer.submitted ? '选择已锁定，等待对手确认。' :
+    state.phase === 'layout' && count === 2 ? '两张均已布置。确认后将进入翻牌阶段。' : phase.hint;
+  $('selectionStatus').textContent = state.phase === 'gameover' || inspectMode ? '' :
+    localPlayer.submitted ? '已确认' : `已选择 ${selected}`;
+  $('tutorialHelp').hidden = !tutorialMode || state.round !== 1 || state.duel > 3;
+  document.querySelector('#tutorialHint').textContent = ({ layout: state.duel === 1 ? '先试试进攻和普通防御。最后出哪张，等看到对手翻牌再决定。' : '布置同类牌可以隐藏意图，布置不同牌则有更多应对方式。', reveal:'翻开只是提供线索，不代表最后一定打出它。', choose:'结合对手公开牌选择，确认后两张布置牌都会消耗。' }[state.phase] || '本次结算后，两张布置牌都会消耗。');
+  mainAction.textContent = remoteSession?.pending ? '提交中…' : localPlayer?.submitted ? "等待对手" : phase.action;
+  if (state.phase === 'gameover' && tutorialMode) mainAction.textContent = '重新引导';
+  if (online.active && state.phase === 'gameover') mainAction.textContent = resultRestart.textContent;
+  if (battleEffects.playing) {
+    phaseTitle.textContent = '交锋结算'; phaseHint.textContent = '双方同时出牌，结算本次交锋。';
+    document.querySelector('#selectionStatus').textContent = '';
+    mainAction.textContent = '正在结算…';
+  }
   mainAction.disabled = !canAct();
+  if (inspectMode) mainAction.textContent = '查看模式';
+  mainAction.hidden = battleEffects.playing;
+  $('skipCombat').hidden = !battleEffects.playing;
+  $('undoDraft').hidden = battleEffects.playing || state.phase === 'gameover' || inspectMode;
+  $('undoDraft').disabled = !count || !canSelect();
+  $('inspectHand').disabled = $('sortHand').disabled = battleEffects.playing;
+  $('sortHand').setAttribute('aria-pressed', String(sortedHand));
+  $('sortHand').textContent = sortedHand ? '恢复顺序' : '按牌型排列';
+  restart.textContent = online.active && state.phase !== 'gameover' ? '退出并认输' :
+    tutorialMode ? '结束引导' : state.phase === 'gameover' ? '结束对局' : '保存并退出';
+  renderIntel($('battleIntel'), state, localPlayerIndex(), settings.forecast);
+  mainAction.dataset.progress = battleEffects.playing || inspectMode || localPlayer.submitted ||
+    remoteSession?.pending || state.phase === 'gameover' ? '' : selected;
 
   state.players.forEach(renderPlayer);
   renderLog();
+  battleLog.hidden = !settings.logs;
+  document.querySelector('#battleStatus').hidden = !online.active;
+  const steps = ['layout','reveal','choose','result'];
+  const activeStep = battleEffects.playing || ['discard','gameover'].includes(state.phase) ? 3 : steps.indexOf(state.phase);
+  document.querySelector('#phaseProgress').innerHTML = steps.map((step,i) => `<li class="${i === activeStep ? 'active' : i < activeStep ? 'complete' : ''}" ${i === activeStep ? 'aria-current="step"' : ''}><span class="step-index">${i + 1}</span>${['布置','翻牌','出牌','结算'][i]}</li>`).join('');
+  document.body.classList.toggle('reduce-motion', !settings.motion);
   renderDuelResult();
 
   document.querySelector(".phase-card").classList.toggle("game-over", state.phase === "gameover");
@@ -982,21 +900,33 @@ function render() {
 function renderDuelResult() {
   const result = state.lastDuelResult;
   duelResult.hidden = !result;
-  if (!result) return;
+  $('combatSummary').classList.toggle('muted-result', !settings.highlight);
+  if (!result) { $('combatSummary').textContent = ''; return; }
   duelResultTitle.textContent = result.title;
   duelResultBody.textContent = result.body;
+  const cues = battleCues(result);
+  const me = localPlayerIndex();
+  const cueText = cues.length ? cues.map(cue => (cue.player === me ? '我方' : '对手') + ' ' + cue.text).join(' · ') : '双方无伤';
+  $('combatSummary').textContent = `我方${cardLabel(result.cards[me])} / 对手${cardLabel(result.cards[1-me])}　${cueText}`;
 }
 
 function renderResultModal() {
   const isGameOver = state.phase === "gameover";
-  resultModal.hidden = !isGameOver;
-  if (!isGameOver) return;
+  if (!isGameOver || gameTable.hidden || battleEffects.playing) { resultModal.hidden = true; return; }
+  if (lastModalGame === state.gameId) return;
+  hideCardPreview();
+  lastModalGame = state.gameId;
+  resultModal.hidden = false;
+  $('resultReview').disabled = !state.history.length;
+  $('resultStats').textContent = `${state.history.length} 次交锋 · 我方生命 ${state.players[localPlayerIndex()].hp} / 对手 ${state.players[1 - localPlayerIndex()].hp}`;
+  document.querySelector('.result-log').hidden = !settings.logs;
 
   const message = state.winnerMessage || "游戏结束。";
-  const isTie = message.includes("平局");
-  const humanWon = message.includes("你") && message.includes("获胜");
-  resultTitle.textContent = isTie ? "平局" : humanWon ? "你获胜" : "AI 获胜";
+  const winner = state.outcome.winnerIndex;
+  resultTitle.textContent = winner === null ? '平局' : winner === localPlayerIndex() ? '你获胜' : online.active ? '对手获胜' : 'AI 获胜';
+  if (!online.active) { resultRestart.textContent = tutorialMode ? '重新引导' : '再来一局'; resultRestart.disabled = false; }
   resultMessage.textContent = message;
+  document.querySelector('#resultClose').focus();
   resultBattleLog.innerHTML = "";
   [...state.log].reverse().forEach((entry) => {
     const item = document.createElement("li");
@@ -1008,14 +938,96 @@ function renderResultModal() {
 renderDeckBuilders();
 showMainMenu();
 deckBuilders.addEventListener("input", handleBuilderInput);
-startGameButton.addEventListener("click", startGame);
-openMainMenu.addEventListener("click", showMainMenu);
-backToMenu.addEventListener("click", showMainMenu);
-menuButtons.forEach((button) => {
-  button.addEventListener("click", () => openMenuTarget(button.dataset.menuTarget));
+startGameButton.addEventListener('click', () => requestStart());
+openMainMenu.addEventListener('click', showMainMenu);
+backToMenu.addEventListener('click', showMainMenu);
+menuButtons.forEach(button => button.addEventListener('click', () => showDetail(button.dataset.menuTarget)));
+document.querySelectorAll('[data-practice]').forEach(button =>
+  button.addEventListener('click', () => showPractice(button.dataset.practice)));
+saveGameButton.addEventListener('click', saveGame);
+loadGameButton.addEventListener('click', () => loadGame(SAVE_KEY));
+$('loadAuto').addEventListener('click', () => loadGame(AUTO_SAVE_KEY));
+createLanRoom.addEventListener('click', () => enterRoom('create'));
+joinLanRoom.addEventListener('click', () => enterRoom('join'));
+$('resumeLan').addEventListener('click', () => enterRoom('resume'));
+$('readyLan').addEventListener('click', () => {
+  try { remoteSession?.ready(getConfig(HUMAN)); } catch (error) { setLanStatus(error.message); }
 });
-saveGameButton.addEventListener("click", saveGame);
-loadGameButton.addEventListener("click", loadGame);
-mainAction.addEventListener("click", handleMainAction);
-restart.addEventListener("click", restartGame);
-resultRestart.addEventListener("click", restartGame);
+$('leaveLan').addEventListener('click', () => exitSession(true));
+mainAction.addEventListener('click', handleMainAction);
+restart.addEventListener('click', () => exitSession());
+resultRestart.addEventListener('click', handleMainAction);
+$('continueGame').addEventListener('click', resumeGame);
+$('menuContinue').addEventListener('click', resumeGame);
+$('inspectHand').addEventListener('click', () => { setInspect(!inspectMode); render(); });
+$('sortHand').addEventListener('click', () => { sortedHand = !sortedHand; hideCardPreview(); render(); $('playerHand').scrollLeft = 0; });
+$('undoDraft').addEventListener('click', undoChoice);
+$('skipCombat').addEventListener('click', () => battleEffects.clear());
+$('startTutorial').addEventListener('click', () => requestStart(true));
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||
+    $('confirmDialog').open || !resultModal.hidden || event.target.matches('input, select, textarea, [contenteditable]')) return;
+  if (event.key === 'Escape') {
+    if (!cardPreview.hidden) hideCardPreview();
+    else if (inspectMode && !gameTable.hidden) { setInspect(false); render(); }
+    else if (battleEffects.playing) battleEffects.clear();
+    else if (!setupPanel.hidden) showMainMenu();
+    return;
+  }
+  if (gameTable.hidden || state.phase === 'gameover' || battleEffects.playing || inspectMode) return;
+  const key = KEYS.indexOf(event.key);
+  if (event.key === ' ' && event.target.matches('summary,button:not(.card,.slot,#mainAction)')) return;
+  if (event.key !== ' ' && key < 0 && event.key !== 'Backspace') return;
+  event.preventDefault();
+  if (event.repeat || !canSelect()) return;
+  if (key >= 0 && event.target.matches('button:not(.card,.slot,#mainAction)')) event.target.blur();
+  if (event.key === 'Backspace') undoChoice();
+  else if (event.key === ' ') handleMainAction();
+  else if (['layout', 'discard'].includes(state.phase)) handleCardClick(localPlayerIndex(), key);
+  else if (key < 2) handleSlotClick(localPlayerIndex(), key);
+});
+window.addEventListener('resize', hideCardPreview);
+document.querySelectorAll('.menu-primary > button > span').forEach(span => { span.innerHTML = icon('chevron'); });
+document.querySelectorAll('.setup-rule-card').forEach((article, i) => {
+  const type = ['attack', 'absoluteAttack', 'defense', 'absolute', 'charge', 'reflect'][i];
+  const face = document.createElement('span');
+  face.className = 'card ' + CARD_TYPES[type].className;
+  face.setAttribute('aria-hidden', 'true');
+  article.prepend(face);
+});
+document.querySelector('#aiDifficulty').value=settings.difficulty;
+document.querySelector('#aiDifficulty').addEventListener('change', event => { settings.difficulty=event.target.value;renderAiStyle();persistSettings(); });
+const aiStyleSelect = document.querySelector('#aiStyle');
+aiStyleSelect.value = settings.aiStyle;
+function renderAiStyle() { aiStyleSelect.disabled = settings.difficulty === 'easy'; document.querySelector('#aiStyleHint').textContent = settings.difficulty === 'easy' ? '简单模式随机出牌；普通与困难模式会体现所选风格。' : AI_STYLES[settings.aiStyle].description; }
+aiStyleSelect.addEventListener('change', () => { settings.aiStyle = aiStyleSelect.value; renderAiStyle(); persistSettings(); });
+renderAiStyle();
+document.querySelectorAll('[data-setting]').forEach(input => {
+  input.checked=settings[input.dataset.setting];
+  input.addEventListener('change',()=>{settings[input.dataset.setting]=input.checked;persistSettings();if(input.dataset.setting==='sound')playSound('select',settings.sound);hideCardPreview();if(!gameTable.hidden)render();});
+});
+deckBuilders.addEventListener('change', event => {
+  if(event.target.matches('[data-preset]')&&event.target.value){event.target.closest('[data-builder]').querySelector('input').value=event.target.value;updateBuilders();persistSettings();}
+});
+try {
+  const stored=JSON.parse(safeRead(SETTINGS_KEY));
+  if(stored?.configs?.length===2&&stored.configs.every(c=>Number.isInteger(c.defense)&&c.defense>=0&&c.defense<=17)){
+    stored.configs.forEach((c,i)=>deckBuilders.querySelector(`[data-builder="${i}"] input`).value=c.defense);updateBuilders();
+  }
+} catch { /* Ignore invalid preferences. */ }
+document.querySelector('#resultMenu').addEventListener('click',showMainMenu);
+document.querySelector('#resultReview').addEventListener('click',()=>{review.showCurrent();practicePage='review';showDetail('practice');});
+document.querySelector('#resultClose').addEventListener('click',()=>{resultModal.hidden=true;openMainMenu.focus();});
+resultModal.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.stopPropagation();resultModal.hidden=true;openMainMenu.focus();}
+  if(event.key==='Tab'){
+    const buttons=[...resultModal.querySelectorAll('button:not(:disabled)')], first=buttons[0],last=buttons.at(-1);
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  }
+});
+setupPractice();
+review=setupReview({getView:()=>authoritativeView,getOptions:replayOptions,library:replayLibrary,effects:effectOptions});
+const desktopHost=document.querySelector('#desktopHost');desktopHost.hidden=!window.duelDesktop;
+desktopHost.addEventListener('click',async()=>{try{const hosted=await window.duelDesktop.startServer();lanServerUrl.value=hosted.url;showNotice(`本机服务已启动。好友打开 ${hosted.addresses.join(' 或 ')}。`);}catch(error){showNotice(error.message);}});
+if(location.protocol.startsWith('http')&&!['5173','5174'].includes(location.port))lanServerUrl.value=`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}`;
