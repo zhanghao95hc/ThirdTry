@@ -5,16 +5,23 @@ const path = require('node:path');
 const { WebSocketServer, WebSocket } = require('ws');
 
 async function createLanServer(options = {}) {
-  const { createGame, applyAction, playerView, phaseKey, validateConfig } = await import('../src/core/game.js');
+  const { DEFAULT_RULESET, createGame, applyAction, playerView, phaseKey, validateConfig } = await import('../src/core/game.js');
   const rooms = new Map(), clients = new Set();
   const graceMs = options.graceMs ?? 60_000, idleMs = options.idleMs ?? 600_000;
   const now = options.now || Date.now;
   const send = (socket, message) => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
+  // 1.7 peers omit rulesVersion. Freeze the highest shared ruleset at start
+  // and keep it through rematches and reconnects.
+  const versions = ['persistent', 'opening', DEFAULT_RULESET];
+  const capability = m => m.latestRulesVersion === DEFAULT_RULESET || m.rulesVersion === DEFAULT_RULESET
+    ? 2 : m.rulesVersion === 'opening' ? 1 : 0;
+  const roomRules = room => room.game?.rulesVersion ||
+    versions[Math.min(...room.seats.filter(Boolean).map(s => s.capability))];
   const seatFor = client => rooms.get(client.roomId)?.seats[client.playerIndex];
   function broadcast(room, ack) {
     room.seats.forEach((seat, index) => {
       if (!seat?.client) return;
-      send(seat.client.socket, { type: 'room', roomId: room.id, playerIndex: index, token: seat.token, status: room.status,
+      send(seat.client.socket, { type: 'room', rulesVersion: roomRules(room), roomId: room.id, playerIndex: index, token: seat.token, status: room.status,
         seats: room.seats.map(s => s ? { connected: !!s.client, ready: s.ready, config: s.config, deadline: s.deadline, rematch: s.rematch } : null) });
       if (room.game) sendState(seat.client, room, ack);
     });
@@ -47,7 +54,7 @@ async function createLanServer(options = {}) {
     }
   }
   function start(room) {
-    room.game = createGame(room.seats.map(s => s.config), { rng: () => crypto.randomInt(0x100000000) / 0x100000000 });
+    room.game = createGame(room.seats.map(s => s.config), { rulesVersion: roomRules(room), rng: () => crypto.randomInt(0x100000000) / 0x100000000 });
     room.status = 'playing'; room.updatedAt = now();
     room.seats.forEach(s => { s.rematch = false; s.actions.clear(); });
   }
@@ -61,7 +68,7 @@ async function createLanServer(options = {}) {
     if (m.type === 'createRoom' || m.type === 'joinRoom') {
       if (client.roomId) throw new Error('已经在房间中，请先退出。');
       const config = validateConfig(m.config || { defense: 10 });
-      const seat = { token: crypto.randomBytes(24).toString('hex'), client: null, config, ready: false, rematch: false, deadline: null, actions: new Set() };
+      const seat = { capability: capability(m), token: crypto.randomBytes(24).toString('hex'), client: null, config, ready: false, rematch: false, deadline: null, actions: new Set() };
       if (m.type === 'createRoom') {
         if (rooms.size >= (options.maxRooms ?? 128)) throw new Error('房间数量已满，请稍后重试。');
         let id; do { id = `R${crypto.randomBytes(3).toString('hex').toUpperCase()}`; } while (rooms.has(id));
@@ -70,7 +77,9 @@ async function createLanServer(options = {}) {
       } else {
         const room = rooms.get(String(m.roomId || '').trim().toUpperCase());
         if (!room || room.game || room.seats.every(Boolean)) throw new Error('房间不存在、已经开始或已满。');
+        const prior = roomRules(room);
         const index = room.seats[0] ? 1 : 0; room.seats[index] = seat; attach(client, room, index);
+        if (roomRules(room) !== prior) room.seats[1 - index].ready = false;
         room.updatedAt = now(); room.status = 'lobby'; broadcast(room);
       }
       return;
@@ -82,6 +91,16 @@ async function createLanServer(options = {}) {
       const seat = room.seats[index];
       if (seat.client) { send(client.socket, { type: 'error', code: 'seatOnline', message: '此席位仍在线。' }); return; }
       if (seat.deadline && seat.deadline <= now()) throw new Error('重连席位已过期。');
+      const next = capability(m);
+      if (room.game && next < versions.indexOf(room.game.rulesVersion)) {
+        throw new Error(room.game.rulesVersion === 'poise'
+          ? '本局已启用起势，请使用 1.9.0 或更高版本重连。'
+          : '本局已启用破阵，请使用 1.8.0 或更高版本重连。');
+      }
+      if (!room.game && seat.capability !== next) {
+        seat.capability = next;
+        room.seats.forEach(s => { if (s) s.ready = false; });
+      }
       attach(client, room, index); room.updatedAt = now();
       room.status = room.game?.phase === 'gameover' ? 'finished' : room.game ? (room.seats.every(s => s?.client) ? 'playing' : 'paused') : room.seats.every(Boolean) ? 'lobby' : 'waiting';
       if (!room.game && room.seats.every(s => s?.client && s.ready)) start(room);

@@ -1,13 +1,14 @@
-import { CARD_TYPES, outcomeMessage, rulesFor } from '../core/game.js';
+import { CARD_TYPES, openingActive, outcomeMessage, rulesFor } from '../core/game.js';
 import { combatMetrics, beforeDuel } from '../core/metrics.js';
 import { AI_STYLES } from '../ai/policy.js';
 import { REPLAY_MAX_BYTES, encodeReplay, replayFromView } from '../storage/replays.js';
-import { icon, CARD_KEYWORDS } from './presentation.js';
+import { icon, CARD_KEYWORDS, openingKeyword } from './presentation.js';
 import { createBattleEffects } from './effects.js';
+import { REPLAY_LESSONS, replayLabel } from './replay-lessons.js';
 
 export function setupReview({ getView, getOptions, library, effects }) {
   const $ = id => document.getElementById(id);
-  let selection = 'current', step = 0, active = null;
+  let selection = 'current', step = 0, active = null, lesson = null;
   let playing = false, timer;
   const playback = createBattleEffects({
     ...effects, root: $('replayFx'), summary: document.createElement('span'),
@@ -45,16 +46,33 @@ export function setupReview({ getView, getOptions, library, effects }) {
     playStep();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  const label = replay => {
-    const mode = replay.mode === 'lan' ? '双人' : replay.mode === 'imported' ? '导入' : 'AI';
-    const date = new Date(replay.updatedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-    return `${date} · ${mode} · ${replay.history.length} 次交锋 · ${replay.outcome ? '已结束' : '未结束'}`;
-  };
+  const examples = document.createElement('optgroup');
+  examples.label = '教学示例 · AI 对局';
+  for (const { key, title, replay } of REPLAY_LESSONS) {
+    const decks = replay.configs.map(c => c.defense + ' 防').join(' 对 ');
+    examples.append(new Option('示例 · ' + title + ' · ' + decks, key));
+  }
+  function renderLesson() {
+    $('replayLesson').hidden = !lesson;
+    if (!lesson) return;
+    const setup = step === lesson.start;
+    $('lessonCopy').textContent = setup ? lesson.setup : step === lesson.start + 1 ? lesson.result :
+      '这是双方均由 AI 操作的公开对局。可自由回看，或跳回关键交锋。';
+    $('lessonJump').textContent = setup ? '看下一手' : '回到转折';
+  }
+  $('lessonJump').addEventListener('click', () => {
+    if (!lesson) return;
+    stop();
+    step = step === lesson.start ? step + 1 : lesson.start;
+    renderStep();
+  });
   function renderStep() {
     const history = active?.history || [];
     step = Math.min(Math.max(0, step), Math.max(0, history.length - 1));
     const item = history[step];
-    $('replayStep').textContent = item ? `${item.title} · ${item.body}` : '暂无公开交锋。完成一次交锋后即可复盘，也可导入复盘文件。';
+    renderLesson();
+    const opening = item && openingActive(active.rulesVersion, history[step - 1]);
+    $('replayStep').textContent = item ? `${item.title} · ${opening ? '破阵可用 · ' : ''}${item.body}` : '暂无公开交锋。完成一次交锋后即可复盘，也可导入复盘文件。';
     $('replayPlay').disabled = !item;
     const before = item && beforeDuel(history, step, active.rulesVersion);
     $('replayPrevious').disabled = !item || step === 0;
@@ -68,7 +86,10 @@ export function setupReview({ getView, getOptions, library, effects }) {
       const panel = document.createElement('article'); panel.className = 'replay-seat';
       const heading = document.createElement('h4'); heading.textContent = active.names[i];
       const face = document.createElement('div'); face.className = `card replay-card ${CARD_TYPES[card.type].className}`;
-      face.innerHTML = `<span class="card-corner">${icon(card.type)}</span><span class="card-title">${CARD_TYPES[card.type].name}</span><span class="card-keyword">${CARD_KEYWORDS[card.type]}</span>`;
+      const attacker = card.type === 'attack' ? i : 1 - i;
+      const keyword = item.events.some(e => e.poise && e.actor === i) ? '起势 +1 蓄力'
+        : opening ? openingKeyword(card.type, before.charge[attacker]) : CARD_KEYWORDS[card.type];
+      face.innerHTML = `<span class="card-corner">${icon(card.type)}</span><span class="card-title">${CARD_TYPES[card.type].name}</span><span class="card-keyword">${keyword}</span>`;
       const change = key => {
         const start = before[key]?.[i], end = item[key][i];
         return start == null || start === end ? String(end) : `${start} → ${end}`;
@@ -82,6 +103,12 @@ export function setupReview({ getView, getOptions, library, effects }) {
       const li = document.createElement('li'), button = document.createElement('button');
       button.className = 'ghost-action'; button.textContent = `${entry.round}–${entry.duel}`;
       button.title = entry.title; button.setAttribute('aria-label', entry.title);
+      const poise = entry.events.some(e => e.poise);
+      if (poise || entry.events.some(e => e.opening)) {
+        button.classList.add(poise ? 'poise-gain' : 'opening-hit');
+        button.title += poise ? ' · 受击起势' : ' · 破阵命中';
+        button.setAttribute('aria-label', button.title);
+      }
       if (step === i) button.setAttribute('aria-current', 'step');
       button.addEventListener('click', () => { stop(); step = i; renderStep(); $('replayList').children[i].querySelector('button').focus(); });
       li.append(button); return li;
@@ -95,29 +122,38 @@ export function setupReview({ getView, getOptions, library, effects }) {
     $('replayImportStatus').textContent = '';
     const view = getView(), current = view?.history?.length ? replayFromView(view, getOptions()) : null;
     const entries = library.entries;
-    if (selection !== 'current' && !entries.some(e => e.id === selection)) selection = 'current';
-    const option = document.createElement('option'); option.value = 'current'; option.textContent = '当前对局';
-    $('replaySource').replaceChildren(option, ...entries.map(entry => {
-      const o = document.createElement('option'); o.value = entry.id; o.textContent = label(entry); return o;
-    }));
-    // On a fresh page show the newest archive instead of an empty current session.
-    if (!current && selection === 'current' && entries.length) selection = entries[0].id;
-    $('replaySource').value = selection;
-    active = selection === 'current' ? current : entries.find(e => e.id === selection);
-    $('replaySummary').textContent = active
+    const previous = lesson;
+    lesson = REPLAY_LESSONS.find(item => item.key === selection);
+    if (!lesson && selection !== 'current' && !entries.some(e => e.id === selection)) selection = 'current';
+    const option = new Option('当前对局', 'current');
+    option.disabled = !current;
+    $('replaySource').replaceChildren(option, ...entries.map(entry => new Option(replayLabel(entry), entry.id)), examples);
+    // Never let an automatic demo replace the first real game on a later visit.
+    if (!current && selection === 'current') {
+      if (entries.length) selection = entries[0].id;
+      else lesson = REPLAY_LESSONS[0];
+    }
+    if (lesson !== previous) step = lesson?.start ?? 0;
+    $('replaySource').value = lesson?.key || selection;
+    active = lesson?.replay || (selection === 'current' ? current : entries.find(e => e.id === selection));
+    $('replaySummary').textContent = lesson ? '教学示例 · 双方均由 AI 操作，不占用本机复盘名额。' : active
       ? `${active.names.join(' / ')} · ${active.history.length} 次公开交锋。${active.outcome ? outcomeMessage(active.outcome, active.names) : '记录尚未结束，可回看已发生的交锋。'}`
-      : '最近 20 局自动保存在此设备。导出文件只包含公开交锋，不含手牌、牌库、暗牌或房间凭证。';
+      : '暂无公开交锋。';
+    $('replayMetrics').hidden = !!lesson;
     if (active) {
       const m = combatMetrics(active.history, active.rulesVersion);
       const config = active.configs ? active.configs.map(c => `普防 ${c.defense}／蓄力 ${17 - c.defense}`).join(' 对 ') : '旧记录未保存构筑';
       const rule = active.rulesVersion ? rulesFor(active.rulesVersion).label : '旧记录未标注规则';
-      $('replayMetrics').textContent = `${rule} · ${config}${active.aiStyle ? ` · ${AI_STYLES[active.aiStyle].name}` : ''}。无伤交锋 ${m.noDamage}/${m.duels}；生命与蓄力均不变 ${m.unchanged}/${m.comparable}；至少 3 层蓄力的攻击 ${m.chargedAttacks}/${m.attacks}。状态不变仍会消耗卡牌。`;
+      const openings = rulesFor(active.rulesVersion)?.opening
+        ? `有 ${m.openingDuels} 次交锋可破阵，${m.openingHits} 次命中。` : '';
+      $('replayMetrics').textContent = `${rule} · ${config}${active.aiStyle ? ` · ${AI_STYLES[active.aiStyle].name}` : ''}。无伤 ${m.noDamage}/${m.duels}，最长连续 ${m.longestDry} 次。生命与蓄力均不变 ${m.unchanged}/${m.comparable}，至少 3 层蓄力攻击 ${m.chargedAttacks}/${m.attacks}。${openings}`;
+      if (rulesFor(active.rulesVersion)?.poise) $('replayMetrics').textContent += `受击起势 ${m.poiseGains} 次。`;
       if (m.comparable < m.duels) $('replayMetrics').textContent += ' 部分旧记录缺少初始或回合间信息，状态变化与攻击蓄力仅统计可还原的交锋。';
     } else $('replayMetrics').textContent = '';
-    $('replayStorageStatus').textContent = library.warning || '最近 20 局保存在本机；导出文件只包含公开交锋。导入文件是外部记录，未经服务端认证。';
+    $('replayStorageStatus').textContent = library.warning || '本版保存最近 20 局，也能查看旧版复盘。导出文件只含公开交锋。导入记录未经服务端认证。';
     renderStep();
   }
-  $('replaySource').addEventListener('change', () => { selection = $('replaySource').value; step = 0; render(); });
+  $('replaySource').addEventListener('change', () => { selection = $('replaySource').value; step = REPLAY_LESSONS.find(l => l.key === selection)?.start ?? 0; render(); });
   $('replayPrevious').addEventListener('click', () => { stop(); step--; renderStep(); });
   $('replayNext').addEventListener('click', () => { stop(); step++; renderStep(); });
   $('replayTimeline').addEventListener('input', () => { stop(); step = Number($('replayTimeline').value); renderStep(); });

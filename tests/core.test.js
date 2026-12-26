@@ -15,7 +15,7 @@ function oracle(a,b,x,y) {
     const blocked=target==='absolute' ? type==='attack'||q[i]<3 : target==='defense'&&type==='attack'&&q[i]<3;
     if(target==='reflect')hp[i]-=Math.min(1+q[i],2);else if(!blocked)hp[j]-=1+q[i];
   });
-  return cards.map((type,i)=>({hp:hp[i],charge:attack(type)?0:type==='charge'&&!attack(cards[1-i])?q[i]+1:q[i]}));
+  return cards.map((type,i)=>({hp:hp[i],charge:attack(type)?0:type==='charge'&&(!attack(cards[1-i])||(x===0&&y===0&&cards[1-i]==='attack'))?q[i]+1:q[i]}));
 }
 test('900 combat combinations match independent rules including simultaneous attacks',()=>{
   const types=['attack','absoluteAttack','defense','absolute','charge','reflect'];

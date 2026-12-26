@@ -25,13 +25,13 @@ async function connect(url) {
     }
   };
 }
-async function setup(t, options = {}) {
+async function setup(t, options = {}, versions = []) {
   const service = await createLanServer(options), address = await service.listen(0, '127.0.0.1');
   t.after(() => service.close());
   const url = `ws://127.0.0.1:${address.port}`, a = await connect(url), b = await connect(url);
-  a.send({ type: 'createRoom', config: { defense: 4 } });
+  a.send({ type: 'createRoom', rulesVersion: versions[0], config: { defense: 4 } });
   const roomA = await a.next(m => m.type === 'room');
-  b.send({ type: 'joinRoom', roomId: roomA.roomId, config: { defense: 14 } });
+  b.send({ type: 'joinRoom', rulesVersion: versions[1], roomId: roomA.roomId, config: { defense: 14 } });
   const roomB = await b.next(m => m.type === 'room');
   return { service, url, a, b, roomA, roomB };
 }
@@ -124,24 +124,29 @@ test('explicit lobby leave resets consent and forfeit never exposes a returned d
   assert.ok(ids.every(id => !JSON.stringify(state).includes(id)));
 });
 
-test('full network match conserves cards; two rematch votes start a fresh match', async t => {
-  const { service, a, b, roomA } = await setup(t);
-  let views = await start(a, b);
-  for (let step = 0; views[0].phase !== 'gameover' && step < 38; step++) {
-    const ids = views.map((v, actor) => action([a,b][actor], v,
-      v.phase === 'layout' ? { type:'layout', cardIds:v.players[actor].hand.slice(0,2).map(c=>c.id) } :
-      v.phase === 'discard' ? { type:'discard', cardIds:v.players[actor].hand.slice(0,2).map(c=>c.id) } :
-      {type:v.phase === 'choose' ? 'play' : 'reveal', slot:0}));
-    views = await Promise.all([a,b].map(c => c.next(m => m.type === 'state' && m.ack?.actionId === ids[1]).then(m=>m.state)));
-    assertGame(service.rooms.get(roomA.roomId).game);
-  }
-  assert.equal(views[0].phase, 'gameover');
-  a.send({type:'rematch'}); await a.next(m=>m.type==='room' && m.seats[0].rematch);
-  assert.equal(service.rooms.get(roomA.roomId).game.gameId, views[0].gameId);
-  b.send({type:'rematch'});
-  const fresh = (await a.next(m=>m.type==='state' && m.state.gameId!==views[0].gameId)).state;
-  assert.equal(fresh.phase,'layout'); assert.equal(fresh.round,1);
-});
+for (const [versions, rule] of [[[], 'persistent'], [['poise','opening'],'opening'], [['poise','poise'],'poise']]) {
+  test('full network match conserves cards and rematches with ' + rule, async t => {
+    const { service, a, b, roomA } = await setup(t, {}, versions);
+    let views = await start(a, b);
+    assert.equal(views[0].rulesVersion,rule);
+    for (let step = 0; views[0].phase !== 'gameover' && step < 38; step++) {
+      const revision = views[0].revision + 2;
+      views.forEach((v, actor) => action([a,b][actor], v,
+        v.phase === 'layout' ? { type:'layout', cardIds:v.players[actor].hand.slice(0,2).map(c=>c.id) } :
+        v.phase === 'discard' ? { type:'discard', cardIds:v.players[actor].hand.slice(0,2).map(c=>c.id) } :
+        {type:v.phase === 'choose' ? 'play' : 'reveal', slot:0}));
+      views = await Promise.all([a,b].map(c => c.next(m => m.type === 'state' && m.state.revision === revision).then(m=>m.state)));
+      assertGame(service.rooms.get(roomA.roomId).game);
+    }
+    assert.equal(views[0].phase, 'gameover');
+    a.send({type:'rematch'}); await a.next(m=>m.type==='room' && m.seats[0].rematch);
+    assert.equal(service.rooms.get(roomA.roomId).game.gameId, views[0].gameId);
+    b.send({type:'rematch'});
+    const fresh = (await a.next(m=>m.type==='state' && m.state.gameId!==views[0].gameId)).state;
+    assert.equal(fresh.phase,'layout'); assert.equal(fresh.round,1);
+    assert.equal(fresh.rulesVersion,rule);
+  });
+}
 
 test('idle rooms expire and HTTP paths do not expose source files', async t => {
   let time = 1000;
@@ -154,4 +159,123 @@ test('idle rooms expire and HTTP paths do not expose source files', async t => {
   assert.match((await a.next(m=>m.type==='error')).message,/整数/);
   time +=101; service.sweep(); await a.next(m=>m.type==='expired');
   assert.equal(service.rooms.has(roomA.roomId),false);
+});
+
+test('old and mixed clients keep the 1.7 rules on either seat', async t => {
+  for (const versions of [[], ['opening'], [undefined, 'opening'], ['poise'], [undefined,'poise']]) {
+    const { a, b, roomB } = await setup(t, {}, versions);
+    assert.equal(roomB.rulesVersion, 'persistent');
+    for (const view of await start(a, b)) assert.equal(view.rulesVersion, 'persistent');
+  }
+});
+
+test('a mixed 1.8 and 1.9 lobby keeps opening on either seat', async t => {
+  for (const versions of [['opening','poise'],['poise','opening']]) {
+    const { a,b,roomB } = await setup(t,{},versions);
+    assert.equal(roomB.rulesVersion,'opening');
+    for (const state of await start(a,b)) assert.equal(state.rulesVersion,'opening');
+  }
+});
+
+test('poise is a server decision, survives reconnect and refuses older clients mid-match', async t => {
+  const { service,a,b,url,roomB } = await setup(t,{},['poise','poise']);
+  const room = service.rooms.get(roomB.roomId);
+  let [view] = await start(a,b);
+  for (const [i,player] of room.game.players.entries()) {
+    const cards = player.hand.concat(player.deck);
+    const type = i ? 'charge' : 'attack';
+    player.hand = [cards.splice(cards.findIndex(c => c.type === type),1)[0], ...cards.splice(0,9)];
+    player.deck = cards;
+  }
+  assertGame(room.game);
+  for (const type of ['layout','reveal','play']) {
+    const revision = view.revision + 2;
+    for (const [i,client] of [a,b].entries()) {
+      const cardIds = room.game.players[i].hand.slice(0,2).map(c=>c.id);
+      action(client,view,type === 'layout' ? {type,cardIds} : {type,slot:0});
+    }
+    const match = m => m.type === 'state' && m.state.revision === revision;
+    const [first,second] = await Promise.all([a.next(match),b.next(match)]);
+    view = first.state;
+    assert.deepEqual(view.history,second.state.history);
+    assert.equal(view.players[1].hand.length,0);
+    if (type === 'reveal') assert.equal(view.players[1].staged[1].type,'back');
+  }
+  assert.deepEqual(view.players.map(p=>[p.hp,p.charge]),[[10,0],[9,1]]);
+  assert.equal(view.history[0].events[1].poise,true);
+  b.socket.close();
+  await a.next(m => m.type === 'room' && m.status === 'paused');
+  const next = await connect(url), resume = { type:'resume',roomId:roomB.roomId,token:roomB.token };
+  for (const rulesVersion of [undefined,'opening']) {
+    next.send({ ...resume,rulesVersion });
+    assert.match((await next.next(m=>m.type==='error')).message,/已启用起势/);
+    assert.equal(room.status,'paused');
+  }
+  next.send({ ...resume,rulesVersion:'opening',latestRulesVersion:'poise' });
+  const { state } = await next.next(m=>m.type==='state');
+  assert.equal(state.rulesVersion,'poise');
+  assert.deepEqual(state.history,view.history);
+  assert.equal(state.players[1].charge,1);
+});
+
+test('a lobby reconnect with different rule support requires new consent from both players', async t => {
+  const { a, b, roomB, url } = await setup(t, {}, ['opening', 'opening']);
+  b.send({ type:'ready' });
+  await a.next(m => m.type === 'room' && m.seats[1]?.ready);
+  b.socket.close();
+  await a.next(m => m.type === 'room' && !m.seats[1]?.connected && m.seats[1]?.ready);
+  a.send({ type:'ready' });
+  await a.next(m => m.type === 'room' && m.seats.every(s => s?.ready));
+  const legacy = await connect(url);
+  legacy.send({ type:'resume', roomId:roomB.roomId, token:roomB.token });
+  const lobby = await legacy.next(m => m.type === 'room');
+  assert.equal(lobby.rulesVersion, 'persistent');
+  assert.equal(lobby.status, 'lobby');
+  assert.deepEqual(lobby.seats.map(s => s.ready), [false,false]);
+  for (const view of await start(a,legacy)) assert.equal(view.rulesVersion,'persistent');
+});
+
+test('both peers see an opening, including after reconnect, and the server resolves it once', async t => {
+  const { a, b, roomB, service, url } = await setup(t, {}, ['opening', 'opening']);
+  assert.equal(roomB.rulesVersion, 'opening');
+  let [view] = await start(a, b);
+  assert.equal(view.rulesVersion, 'opening');
+  const room = service.rooms.get(roomB.roomId);
+  // Put four legal cards at the front of each hand, preserving the complete deck.
+  for (const [i, player] of room.game.players.entries()) {
+    const cards = player.hand.concat(player.deck);
+    const first = ['defense', 'defense', i ? 'defense' : 'attack', 'defense'].map(type =>
+      cards.splice(cards.findIndex(c => c.type === type), 1)[0]);
+    player.hand = first.concat(cards.splice(0, 6));
+    player.deck = cards;
+  }
+  assertGame(room.game);
+  async function duel(peer, number) {
+    for (const [type, phase] of [['layout', 'reveal'], ['reveal', 'choose'], ['play', 'layout']]) {
+      [a, peer].forEach((client, index) => {
+        const cardIds = room.game.players[index].hand.slice(0, 2).map(card => card.id);
+        action(client, view, type === 'layout' ? { type, cardIds } : { type, slot: 0 });
+      });
+      const match = m => m.type === 'state' && m.state.phase === phase &&
+        m.state.duel === number + Number(type === 'play');
+      const [first, second] = await Promise.all([a.next(match), peer.next(match)]);
+      view = first.state;
+      assert.deepEqual(second.state.lastDuelResult, view.lastDuelResult);
+    }
+  }
+  await duel(b, 1);
+  assert.deepEqual(view.lastDuelResult.events, []);
+  b.socket.close();
+  await a.next(m => m.type === 'room' && m.status === 'paused');
+  const resumed = await connect(url);
+  const resume = { type: 'resume', roomId: roomB.roomId, token: roomB.token };
+  resumed.send(resume);
+  assert.match((await resumed.next(m => m.type === 'error')).message, /已启用破阵/);
+  resumed.send({ ...resume, rulesVersion: 'opening' });
+  const restored = (await resumed.next(m => m.type === 'state')).state;
+  assert.deepEqual(restored.lastDuelResult, view.lastDuelResult);
+  await duel(resumed, 2);
+  assert.deepEqual(view.lastDuelResult.events, [{ type: 'damage', actor: 0, target: 1, amount: 1, opening: true }]);
+  assert.equal(view.players[1].hp, restored.players[1].hp - 1);
+  assertGame(room.game);
 });

@@ -12,12 +12,29 @@ export const FLEX_CARD_COUNT = 17;
 export const RULESETS = Object.freeze({
   classic: Object.freeze({ chip: 0, decay: 1, label: '经典规则' }),
   chip: Object.freeze({ chip: 1, decay: 1, label: '2 层蓄力擦伤' }),
-  persistent: Object.freeze({ chip: 0, decay: 0, label: '跨回合保留蓄力' })
+  persistent: Object.freeze({ chip: 0, decay: 0, label: '跨回合保留蓄力' }),
+  opening: Object.freeze({ chip: 0, decay: 0, opening: true, label: '破阵 · 跨回合保留蓄力' }),
+  poise: Object.freeze({ chip: 0, decay: 0, opening: true, poise: true, label: '起势 · 破阵 · 跨回合保留蓄力' })
 });
-export const DEFAULT_RULESET = 'persistent';
+export const DEFAULT_RULESET = 'poise';
 export const rulesFor = version => RULESETS[version || 'classic'];
+// A shared opportunity comes only from the last resolved public exchange.
+// It survives the discard step, and cannot accumulate or diverge between seats.
+export function openingActive(version, previous) {
+  return !!(rulesFor(version)?.opening && Array.isArray(previous?.events) &&
+    !previous.events.some(e => e.type === 'damage' || e.type === 'reflect'));
+}
+// Check the simultaneous starting snapshot. The attack will have already
+// spent its charge by the time the defender's gain is applied.
+export function canPoise(version, players) {
+  return !!rulesFor(version)?.poise && players.every(p => p.charge === 0);
+}
 export function cardDescription(card, version = DEFAULT_RULESET) {
   const rules = rulesFor(version);
+  if (rules.poise && card.type === 'charge') return '未受攻击时蓄力 +1。双方都是 0 层时，遇普攻仍能起势，受 1 点伤害并蓄力 +1。绝攻始终打断蓄力。跨回合保留，进攻时清空。';
+  if (rules.poise && card.type === 'attack') return '命中造成 1 + 蓄力伤害，打出清空蓄力。双方 0 层时无法打断蓄力。上次双方无伤后，0–2 层对普防造成 1 点。3 层起全额击穿普防。';
+  if (rules.opening && card.type === 'attack') return '命中造成 1 + 蓄力伤害。上次双方无伤时触发破阵，遇普防也能造成 1 点。3 层起照常击穿。打出清空蓄力。';
+  if (rules.opening && card.type === 'defense') return '抵挡普通进攻。上次双方无伤时，0–2 层普攻可破阵，仍受 1 点伤害。绝对进攻或 3 层以上普攻造成全额伤害。';
   if (card.type === 'charge' && rules.decay) return '未撞上进攻时蓄力 +1；本局沿用跨回合减少 1 层的经典规则。';
   if (rules.chip && card.type === 'attack') return '命中造成 1 + 蓄力伤害；2 层对普防造成 1 点擦伤，3 层完整击穿。打出即清空蓄力。';
   if (rules.chip && card.type === 'defense') return '抵挡普通进攻；2 层蓄力攻击造成 1 点擦伤，3 层完整击穿。';
@@ -51,6 +68,16 @@ export function deckCounts(config) {
   const { defense } = validateConfig(config);
   return { ...FIXED_COUNTS, defense, charge: FLEX_CARD_COUNT - defense };
 }
+// Upper bounds only. Facedown discards are still unaccounted for. Check the
+// public flag before reading the type, including when passed an unredacted slot.
+export function unseenCounts({ config, publicCards, staged }) {
+  const counts = deckCounts(config);
+  for (const c of publicCards) counts[c.type] = Math.max(0, counts[c.type] - 1);
+  for (const c of staged) {
+    if (c?.revealed && Object.hasOwn(counts, c.type)) counts[c.type] = Math.max(0, counts[c.type] - 1);
+  }
+  return counts;
+}
 export function buildDeck(config, rng = Math.random, makeId = newId) {
   const deck = Object.entries(deckCounts(config)).flatMap(([type, count]) =>
     Array.from({ length: count }, () => ({ id: makeId(), type, revealed: false, public: false })));
@@ -82,9 +109,10 @@ export function attackBlocked(attackCard, charge, defenseCard) {
 }
 
 // Evaluates both attacks from the same starting snapshot, including simultaneous KOs.
-export function evaluateCombat(players, cards, rulesVersion = DEFAULT_RULESET) {
+export function evaluateCombat(players, cards, rulesVersion = DEFAULT_RULESET, previous = null) {
   const rules = rulesFor(rulesVersion);
   if (!rules) throw new Error('不支持此规则版本。');
+  const opening = openingActive(rulesVersion, previous);
   const next = players.map(p => ({ hp: p.hp, charge: p.charge }));
   const events = [];
   cards.forEach((card, actor) => {
@@ -94,6 +122,9 @@ export function evaluateCombat(players, cards, rulesVersion = DEFAULT_RULESET) {
     if (isReflect(cards[target])) {
       next[actor].hp -= Math.min(damage, 2);
       events.push({ type: 'reflect', actor: target, target: actor, amount: Math.min(damage, 2) });
+    } else if (opening && card.type === 'attack' && cards[target].type === 'defense' && players[actor].charge < 3) {
+      next[target].hp--;
+      events.push({ type: 'damage', actor, target, amount: 1, opening: true });
     } else if (rules.chip && card.type === 'attack' && players[actor].charge === 2 && cards[target].type === 'defense') {
       next[target].hp -= rules.chip;
       events.push({ type: 'damage', actor, target, amount: rules.chip, chip: true });
@@ -107,9 +138,11 @@ export function evaluateCombat(players, cards, rulesVersion = DEFAULT_RULESET) {
   });
   cards.forEach((card, actor) => {
     if (card.type !== 'charge') return;
-    const success = !isAttack(cards[1 - actor]);
+    const incoming = cards[1 - actor];
+    const poise = incoming.type === 'attack' && canPoise(rulesVersion, players);
+    const success = poise || !isAttack(incoming);
     if (success) next[actor].charge++;
-    events.push({ type: success ? 'charge' : 'chargeFailed', actor, amount: success ? 1 : 0 });
+    events.push({ type: success ? 'charge' : 'chargeFailed', actor, amount: success ? 1 : 0, ...(poise ? { poise: true } : {}) });
   });
   return { players: next, events };
 }
@@ -135,9 +168,11 @@ export function outcomeMessage(outcome, names) {
 }
 function describeEvent(event, players) {
   const name = players[event.actor].name;
+  if (event.poise) return `双方原本都没有蓄力，${name}受击起势，蓄力 +1。`;
   if (event.type === 'charge') return `${name}蓄力成功，当前蓄力 ${players[event.actor].charge}。`;
   if (event.type === 'chargeFailed') return `${name}蓄力撞上进攻，本次蓄力无效。`;
   if (event.type === 'block') return `${name}挡住了本次进攻。`;
+  if (event.opening) return `${name}破阵，普通防御未能完全挡住进攻。${players[event.target].name}失去 1 点生命。`;
   return `${name}${event.type === 'reflect' ? '反弹' : event.chip ? '蓄力擦伤护盾' : '进攻命中'}，造成 ${event.amount} 点伤害。${players[event.target].name}当前 HP ${Math.max(0, players[event.target].hp)}。`;
 }
 function resetChoices(game) {
@@ -145,15 +180,17 @@ function resetChoices(game) {
 }
 function resolveDuel(game) {
   const cards = game.players.map(p => p.staged[p.playChoice]);
-  const result = evaluateCombat(game.players, cards, game.rulesVersion || 'classic');
+  const result = evaluateCombat(game.players, cards, game.rulesVersion || 'classic', game.lastDuelResult);
   const revealedCards = game.players.map(p => ({ type: p.staged[p.revealChoice].type }));
   game.players.forEach((p, i) => {
     Object.assign(p, result.players[i]);
     p.staged[p.playChoice].public = true;
     p.discard.push(...p.staged.map(c => ({ ...c, revealed: false })));
   });
+  const upcoming = openingActive(game.rulesVersion, result) && !getOutcome(game);
   const body = [`${game.players[0].name}打出${cardLabel(cards[0])}，${game.players[1].name}打出${cardLabel(cards[1])}。`,
-    ...result.events.map(e => describeEvent(e, game.players))].join(' ');
+    ...result.events.map(e => describeEvent(e, game.players)),
+    ...(upcoming ? ['双方无伤，下次交锋可破阵。'] : [])].join(' ');
   game.lastDuelResult = { title: `第 ${game.round} 回合 · 第 ${game.duel} 对局`, body,
     cards: cards.map(c => ({ type: c.type })), events: result.events };
   game.history.push({ round: game.round, duel: game.duel, ...game.lastDuelResult,
@@ -236,7 +273,14 @@ export function assertGame(game) {
   const validResult = item => item && typeof item.title === 'string' && typeof item.body === 'string' &&
     Array.isArray(item.cards) && item.cards.length === 2 && item.cards.every(c => c && Object.hasOwn(CARD_TYPES,c.type)) &&
     (!item.revealedCards || (Array.isArray(item.revealedCards) && item.revealedCards.length === 2 && item.revealedCards.every(c => c && Object.hasOwn(CARD_TYPES,c.type)))) &&
-    Array.isArray(item.events) && item.events.every(e => e && ['damage','reflect','block','charge','chargeFailed'].includes(e.type) && [0,1].includes(e.actor) && Number.isInteger(e.amount) && e.amount >= 0 && e.amount <= 13 && (e.chip === undefined || (e.chip === true && e.type === 'damage' && e.amount === 1)));
+    Array.isArray(item.events) && item.events.every(e => e && ['damage','reflect','block','charge','chargeFailed'].includes(e.type) && [0,1].includes(e.actor) && Number.isInteger(e.amount) && e.amount >= 0 && e.amount <= 13 &&
+      (e.chip === undefined || (e.chip === true && e.type === 'damage' && e.amount === 1)) &&
+      (e.poise === undefined || (rulesFor(game.rulesVersion).poise && e.poise === true && e.type === 'charge' &&
+        e.amount === 1 && item.cards[e.actor].type === 'charge' && item.cards[1 - e.actor].type === 'attack' &&
+        item.events.some(d => d?.type === 'damage' && d.amount === 1 && d.target === e.actor))) &&
+      (e.opening === undefined || (rulesFor(game.rulesVersion).opening && e.opening === true && !e.chip &&
+        e.type === 'damage' && e.amount === 1 && e.target === 1 - e.actor &&
+        item.cards[e.actor].type === 'attack' && item.cards[e.target].type === 'defense')));
   if ((game.lastDuelResult !== null && !validResult(game.lastDuelResult)) || game.history.some(item => !validResult(item) ||
     !Number.isInteger(item.round) || item.round < 1 || item.round > 3 || !Number.isInteger(item.duel) || item.duel < 1 || item.duel > 4 ||
     !Array.isArray(item.hp) || item.hp.length !== 2 || item.hp.some(hp=>!Number.isInteger(hp) || hp < -100 || hp > 10) ||

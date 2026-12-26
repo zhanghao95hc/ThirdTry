@@ -39,7 +39,7 @@ test('all card pairings choose directed choreography from public combat events',
       }
     }
   }
-  assert.deepEqual([...variants].sort(), ['block','charge','clash','dualCharge','interrupt','pierce','reflect','standoff'].sort());
+  assert.deepEqual([...variants].sort(), ['block','charge','clash','dualCharge','interrupt','pierce','poise','reflect','standoff'].sort());
 });
 
 test('reflection returns to attacker and charged defenses follow the actual block or pierce event', () => {

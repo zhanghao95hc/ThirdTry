@@ -1,0 +1,3721 @@
+{
+  "suite": "stress",
+  "rules": [
+    "persistent",
+    "opening"
+  ],
+  "seeds": 500,
+  "offset": 70000,
+  "games": 26000,
+  "rows": [
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 368,
+        "draws": 234,
+        "losses": 398,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 8384,
+        "unchanged": 6246,
+        "attacks": 8229,
+        "at3": 36,
+        "rarePlayed": 4798,
+        "rareBurned": 2906,
+        "hpGap": -72,
+        "tempo": {
+          "standoffs": 3684,
+          "blocks": 3130,
+          "blockedWithoutCharge": 2562,
+          "chargeTurns": 1570,
+          "unchangedPairs": {
+            "defense/defense": 2254,
+            "attack/defense": 2305,
+            "absolute/reflect": 107,
+            "reflect/reflect": 178,
+            "absolute/absoluteAttack": 50,
+            "defense/reflect": 840,
+            "absolute/attack": 207,
+            "absolute/defense": 292,
+            "absolute/absolute": 13
+          },
+          "gapChanges": 2397,
+          "forcedGuards": 7618,
+          "sameTypeSeats": 7920,
+          "longDryGames": 701,
+          "longFlatGames": 647,
+          "noHitGames": 2,
+          "damage": 5884,
+          "dryStreaks": [
+            0,
+            1,
+            72,
+            226,
+            194,
+            142,
+            145,
+            110,
+            51,
+            19,
+            23,
+            15,
+            2
+          ],
+          "flatStreaks": [
+            0,
+            41,
+            312,
+            360,
+            152,
+            71,
+            34,
+            18,
+            8,
+            4,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            2,
+            532,
+            171,
+            70,
+            39,
+            99,
+            26,
+            17,
+            12,
+            21,
+            8,
+            1,
+            2
+          ],
+          "animationMs": 34788800,
+          "flatAnimationMs": 16896000,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 4.947,
+          "meanLongestFlat": 3.138,
+          "meanFirstHit": 2.436,
+          "dry4Rate": 0.701,
+          "flat3Rate": 0.647,
+          "meanDamage": 5.884,
+          "gapChangeRate": 0.19975,
+          "meanAnimationSec": 34.7888,
+          "meanFlatSec": 16.896
+        },
+        "score": 0.485,
+        "scoreInterval": [
+          0.45860084260772616,
+          0.5113991573922738
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.6986666666666667,
+        "unchangedRate": 0.5205,
+        "charged3AttackRate": 0.004374772147283996,
+        "rareBurnRate": 0.37720664589823466,
+        "meanHpGap": -0.072
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 396,
+        "draws": 174,
+        "losses": 430,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 5779,
+        "unchanged": 4425,
+        "attacks": 10858,
+        "at3": 8,
+        "rarePlayed": 4608,
+        "rareBurned": 3052,
+        "hpGap": -102,
+        "tempo": {
+          "standoffs": 2626,
+          "blocks": 1890,
+          "blockedWithoutCharge": 1799,
+          "chargeTurns": 1263,
+          "unchangedPairs": {
+            "defense/defense": 1461,
+            "absolute/reflect": 99,
+            "reflect/reflect": 163,
+            "attack/defense": 1473,
+            "absolute/absoluteAttack": 43,
+            "defense/reflect": 666,
+            "absolute/defense": 223,
+            "absolute/attack": 283,
+            "absolute/absolute": 14
+          },
+          "gapChanges": 3923,
+          "forcedGuards": 6244,
+          "sameTypeSeats": 6816,
+          "longDryGames": 50,
+          "longFlatGames": 67,
+          "noHitGames": 0,
+          "damage": 9800,
+          "dryStreaks": [
+            0,
+            309,
+            496,
+            145,
+            32,
+            16,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            541,
+            392,
+            60,
+            6,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            532,
+            395,
+            60,
+            8,
+            3,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 27456100,
+          "flatAnimationMs": 5988250,
+          "openingDuels": 5103,
+          "openingHits": 1144,
+          "openingDamage": 6554,
+          "openingNoDamage": 1167,
+          "meanLongestDry": 1.956,
+          "meanLongestFlat": 1.534,
+          "meanFirstHit": 1.562,
+          "dry4Rate": 0.05,
+          "flat3Rate": 0.067,
+          "meanDamage": 9.8,
+          "gapChangeRate": 0.3269166666666667,
+          "meanAnimationSec": 27.4561,
+          "meanFlatSec": 5.98825
+        },
+        "score": 0.483,
+        "scoreInterval": [
+          0.4532180745860392,
+          0.5127819254139608
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.4815833333333333,
+        "unchangedRate": 0.36875,
+        "charged3AttackRate": 0.0007367839381101492,
+        "rareBurnRate": 0.39843342036553525,
+        "meanHpGap": -0.102
+      },
+      "changes": {
+        "score": {
+          "delta": -0.0020000000000000018,
+          "interval95": [
+            -0.03676562907715403,
+            0.032765629077154024
+          ]
+        },
+        "drawRate": {
+          "delta": -0.060000000000000026,
+          "interval95": [
+            -0.09685149311887087,
+            -0.023148506881129176
+          ]
+        },
+        "unchanged": {
+          "delta": -0.1517500000000001,
+          "interval95": [
+            -0.1593958505402074,
+            -0.1441041494597928
+          ]
+        },
+        "noDamage": {
+          "delta": -0.21708333333333335,
+          "interval95": [
+            -0.2246941980067927,
+            -0.209472468659874
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.6509999999999999,
+          "interval95": [
+            -0.6819839857271959,
+            -0.620016014272804
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.5800000000000001,
+          "interval95": [
+            -0.6123099021904914,
+            -0.5476900978095087
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "easy",
+        "difficultyB": "easy"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "easy",
+        "difficultyB": "easy",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 377,
+        "draws": 269,
+        "losses": 354,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 9000,
+        "unchanged": 7064,
+        "attacks": 8042,
+        "at3": 4,
+        "rarePlayed": 3171,
+        "rareBurned": 3182,
+        "hpGap": 98,
+        "tempo": {
+          "standoffs": 3859,
+          "blocks": 3682,
+          "blockedWithoutCharge": 3205,
+          "chargeTurns": 1459,
+          "unchangedPairs": {
+            "attack/defense": 2974,
+            "defense/reflect": 752,
+            "defense/defense": 2618,
+            "absolute/attack": 205,
+            "absolute/defense": 366,
+            "absolute/reflect": 52,
+            "absolute/absolute": 16,
+            "absolute/absoluteAttack": 26,
+            "reflect/reflect": 55
+          },
+          "gapChanges": 1932,
+          "forcedGuards": 7487,
+          "sameTypeSeats": 7229,
+          "longDryGames": 831,
+          "longFlatGames": 765,
+          "noHitGames": 22,
+          "damage": 5038,
+          "dryStreaks": [
+            0,
+            0,
+            32,
+            137,
+            212,
+            201,
+            154,
+            98,
+            62,
+            42,
+            21,
+            19,
+            22
+          ],
+          "flatStreaks": [
+            0,
+            31,
+            204,
+            275,
+            215,
+            135,
+            67,
+            35,
+            23,
+            7,
+            6,
+            2,
+            0
+          ],
+          "firstHits": [
+            22,
+            225,
+            212,
+            143,
+            128,
+            68,
+            55,
+            53,
+            37,
+            25,
+            18,
+            6,
+            8
+          ],
+          "animationMs": 34501400,
+          "flatAnimationMs": 19262500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 5.495,
+          "meanLongestFlat": 3.775,
+          "meanFirstHit": 3.7800000000000002,
+          "dry4Rate": 0.831,
+          "flat3Rate": 0.765,
+          "meanDamage": 5.038,
+          "gapChangeRate": 0.161,
+          "meanAnimationSec": 34.501400000000004,
+          "meanFlatSec": 19.2625
+        },
+        "score": 0.5115,
+        "scoreInterval": [
+          0.4861849372585567,
+          0.5368150627414432
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.75,
+        "unchangedRate": 0.5886666666666667,
+        "charged3AttackRate": 0.0004973887092762995,
+        "rareBurnRate": 0.500865732724697,
+        "meanHpGap": 0.098
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "easy",
+        "difficultyB": "easy",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 381,
+        "draws": 195,
+        "losses": 424,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 6169,
+        "unchanged": 4954,
+        "attacks": 10329,
+        "at3": 1,
+        "rarePlayed": 3066,
+        "rareBurned": 3303,
+        "hpGap": -90,
+        "tempo": {
+          "standoffs": 3036,
+          "blocks": 2003,
+          "blockedWithoutCharge": 1918,
+          "chargeTurns": 1130,
+          "unchangedPairs": {
+            "attack/defense": 1690,
+            "defense/defense": 2058,
+            "defense/reflect": 575,
+            "absolute/defense": 312,
+            "absolute/absoluteAttack": 21,
+            "reflect/reflect": 43,
+            "absolute/attack": 207,
+            "absolute/reflect": 37,
+            "absolute/absolute": 11
+          },
+          "gapChanges": 3802,
+          "forcedGuards": 6651,
+          "sameTypeSeats": 6001,
+          "longDryGames": 36,
+          "longFlatGames": 86,
+          "noHitGames": 0,
+          "damage": 9052,
+          "dryStreaks": [
+            0,
+            288,
+            530,
+            146,
+            27,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            491,
+            423,
+            73,
+            12,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            225,
+            627,
+            118,
+            26,
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 25930900,
+          "flatAnimationMs": 6656100,
+          "openingDuels": 5621,
+          "openingHits": 1631,
+          "openingDamage": 7027,
+          "openingNoDamage": 1186,
+          "meanLongestDry": 1.939,
+          "meanLongestFlat": 1.609,
+          "meanFirstHit": 1.958,
+          "dry4Rate": 0.036,
+          "flat3Rate": 0.086,
+          "meanDamage": 9.052,
+          "gapChangeRate": 0.31683333333333336,
+          "meanAnimationSec": 25.9309,
+          "meanFlatSec": 6.6561
+        },
+        "score": 0.4785,
+        "scoreInterval": [
+          0.44984422313222355,
+          0.5071557768677765
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.5140833333333333,
+        "unchangedRate": 0.41283333333333333,
+        "charged3AttackRate": 0.00009681479330041631,
+        "rareBurnRate": 0.5186057465850212,
+        "meanHpGap": -0.09
+      },
+      "changes": {
+        "score": {
+          "delta": -0.032999999999999974,
+          "interval95": [
+            -0.07011285117914395,
+            0.004112851179144006
+          ]
+        },
+        "drawRate": {
+          "delta": -0.07400000000000001,
+          "interval95": [
+            -0.11269834519254401,
+            -0.035301654807456014
+          ]
+        },
+        "unchanged": {
+          "delta": -0.17583333333333334,
+          "interval95": [
+            -0.18485356332475797,
+            -0.16681310334190871
+          ]
+        },
+        "noDamage": {
+          "delta": -0.23591666666666666,
+          "interval95": [
+            -0.24384901047897795,
+            -0.22798432285435538
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.7949999999999999,
+          "interval95": [
+            -0.8216819747311007,
+            -0.7683180252688991
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.679,
+          "interval95": [
+            -0.7094526734366439,
+            -0.6485473265633562
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleB": "aggressive"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleA": "balanced",
+        "styleB": "aggressive",
+        "games": 1000,
+        "wins": 381,
+        "draws": 210,
+        "losses": 409,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 7939,
+        "unchanged": 6036,
+        "attacks": 9155,
+        "at3": 18,
+        "rarePlayed": 4723,
+        "rareBurned": 2954,
+        "hpGap": -58,
+        "tempo": {
+          "standoffs": 3294,
+          "blocks": 3248,
+          "blockedWithoutCharge": 2742,
+          "chargeTurns": 1397,
+          "unchangedPairs": {
+            "defense/defense": 1966,
+            "absolute/reflect": 95,
+            "attack/defense": 2485,
+            "reflect/reflect": 159,
+            "absolute/absoluteAttack": 45,
+            "defense/reflect": 811,
+            "absolute/defense": 251,
+            "absolute/attack": 212,
+            "absolute/absolute": 12
+          },
+          "gapChanges": 2477,
+          "forcedGuards": 7289,
+          "sameTypeSeats": 7768,
+          "longDryGames": 599,
+          "longFlatGames": 605,
+          "noHitGames": 2,
+          "damage": 6598,
+          "dryStreaks": [
+            0,
+            6,
+            91,
+            304,
+            185,
+            154,
+            111,
+            85,
+            30,
+            12,
+            16,
+            4,
+            2
+          ],
+          "flatStreaks": [
+            0,
+            60,
+            335,
+            369,
+            137,
+            63,
+            27,
+            6,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            2,
+            575,
+            172,
+            69,
+            32,
+            82,
+            33,
+            12,
+            9,
+            11,
+            2,
+            1,
+            0
+          ],
+          "animationMs": 35061000,
+          "flatAnimationMs": 16461000,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 4.447,
+          "meanLongestFlat": 2.928,
+          "meanFirstHit": 2.174,
+          "dry4Rate": 0.599,
+          "flat3Rate": 0.605,
+          "meanDamage": 6.598,
+          "gapChangeRate": 0.20641666666666666,
+          "meanAnimationSec": 35.061,
+          "meanFlatSec": 16.461
+        },
+        "score": 0.486,
+        "scoreInterval": [
+          0.4594874988309953,
+          0.5125125011690046
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.6615833333333333,
+        "unchangedRate": 0.503,
+        "charged3AttackRate": 0.0019661387220098305,
+        "rareBurnRate": 0.384785723589944,
+        "meanHpGap": -0.058
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleA": "balanced",
+        "styleB": "aggressive",
+        "games": 1000,
+        "wins": 387,
+        "draws": 186,
+        "losses": 427,
+        "ko": 1,
+        "duels": 12000,
+        "noDamage": 5547,
+        "unchanged": 4298,
+        "attacks": 11561,
+        "at3": 7,
+        "rarePlayed": 4480,
+        "rareBurned": 3175,
+        "hpGap": -86,
+        "tempo": {
+          "standoffs": 2386,
+          "blocks": 2003,
+          "blockedWithoutCharge": 1912,
+          "chargeTurns": 1158,
+          "unchangedPairs": {
+            "attack/defense": 1596,
+            "defense/defense": 1347,
+            "reflect/reflect": 154,
+            "absolute/attack": 272,
+            "defense/reflect": 602,
+            "absolute/defense": 189,
+            "absolute/reflect": 86,
+            "absolute/absolute": 8,
+            "absolute/absoluteAttack": 44
+          },
+          "gapChanges": 3807,
+          "forcedGuards": 6060,
+          "sameTypeSeats": 6727,
+          "longDryGames": 33,
+          "longFlatGames": 54,
+          "noHitGames": 0,
+          "damage": 10322,
+          "dryStreaks": [
+            0,
+            358,
+            478,
+            131,
+            20,
+            12,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            593,
+            353,
+            51,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            575,
+            367,
+            47,
+            6,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 27958050,
+          "flatAnimationMs": 5898700,
+          "openingDuels": 4865,
+          "openingHits": 1038,
+          "openingDamage": 6435,
+          "openingNoDamage": 1056,
+          "meanLongestDry": 1.853,
+          "meanLongestFlat": 1.465,
+          "meanFirstHit": 1.501,
+          "dry4Rate": 0.033,
+          "flat3Rate": 0.054,
+          "meanDamage": 10.322,
+          "gapChangeRate": 0.31725,
+          "meanAnimationSec": 27.95805,
+          "meanFlatSec": 5.8987
+        },
+        "score": 0.48,
+        "scoreInterval": [
+          0.45172458101747603,
+          0.5082754189825239
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.46225,
+        "unchangedRate": 0.3581666666666667,
+        "charged3AttackRate": 0.0006054839546752011,
+        "rareBurnRate": 0.4147615937295885,
+        "meanHpGap": -0.086
+      },
+      "changes": {
+        "score": {
+          "delta": -0.006000000000000005,
+          "interval95": [
+            -0.03952190389703078,
+            0.02752190389703077
+          ]
+        },
+        "drawRate": {
+          "delta": -0.023999999999999994,
+          "interval95": [
+            -0.058143116166558775,
+            0.010143116166558788
+          ]
+        },
+        "unchanged": {
+          "delta": -0.14483333333333331,
+          "interval95": [
+            -0.15231983533523308,
+            -0.13734683133143355
+          ]
+        },
+        "noDamage": {
+          "delta": -0.1993333333333333,
+          "interval95": [
+            -0.20660604648760797,
+            -0.19206062017905864
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.566,
+          "interval95": [
+            -0.5990221153320316,
+            -0.5329778846679682
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.5509999999999999,
+          "interval95": [
+            -0.5834642920347051,
+            -0.5185357079652948
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleB": "patient"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleA": "balanced",
+        "styleB": "patient",
+        "games": 1000,
+        "wins": 382,
+        "draws": 214,
+        "losses": 404,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 8456,
+        "unchanged": 6217,
+        "attacks": 8058,
+        "at3": 47,
+        "rarePlayed": 4827,
+        "rareBurned": 2896,
+        "hpGap": -38,
+        "tempo": {
+          "standoffs": 3743,
+          "blocks": 3056,
+          "blockedWithoutCharge": 2474,
+          "chargeTurns": 1657,
+          "unchangedPairs": {
+            "defense/defense": 2249,
+            "absolute/defense": 298,
+            "attack/defense": 2240,
+            "reflect/reflect": 181,
+            "defense/reflect": 881,
+            "absolute/reflect": 118,
+            "absolute/attack": 194,
+            "absolute/absoluteAttack": 40,
+            "absolute/absolute": 16
+          },
+          "gapChanges": 2345,
+          "forcedGuards": 7590,
+          "sameTypeSeats": 7762,
+          "longDryGames": 712,
+          "longFlatGames": 640,
+          "noHitGames": 2,
+          "damage": 5834,
+          "dryStreaks": [
+            0,
+            1,
+            62,
+            225,
+            206,
+            138,
+            142,
+            102,
+            44,
+            34,
+            31,
+            13,
+            2
+          ],
+          "flatStreaks": [
+            0,
+            43,
+            317,
+            364,
+            144,
+            72,
+            35,
+            18,
+            4,
+            2,
+            1,
+            0,
+            0
+          ],
+          "firstHits": [
+            2,
+            529,
+            165,
+            66,
+            40,
+            104,
+            33,
+            16,
+            9,
+            18,
+            11,
+            6,
+            1
+          ],
+          "animationMs": 34719400,
+          "flatAnimationMs": 16779500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 5.015,
+          "meanLongestFlat": 3.101,
+          "meanFirstHit": 2.4949999999999997,
+          "dry4Rate": 0.712,
+          "flat3Rate": 0.64,
+          "meanDamage": 5.834,
+          "gapChangeRate": 0.19541666666666666,
+          "meanAnimationSec": 34.7194,
+          "meanFlatSec": 16.7795
+        },
+        "score": 0.489,
+        "scoreInterval": [
+          0.46254927572959753,
+          0.5154507242704025
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.7046666666666667,
+        "unchangedRate": 0.5180833333333333,
+        "charged3AttackRate": 0.005832712831968231,
+        "rareBurnRate": 0.3749838145798265,
+        "meanHpGap": -0.038
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "normal",
+        "difficultyB": "normal",
+        "styleA": "balanced",
+        "styleB": "patient",
+        "games": 1000,
+        "wins": 400,
+        "draws": 178,
+        "losses": 422,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 5798,
+        "unchanged": 4389,
+        "attacks": 10739,
+        "at3": 10,
+        "rarePlayed": 4610,
+        "rareBurned": 3067,
+        "hpGap": -38,
+        "tempo": {
+          "standoffs": 2631,
+          "blocks": 1849,
+          "blockedWithoutCharge": 1758,
+          "chargeTurns": 1318,
+          "unchangedPairs": {
+            "defense/defense": 1446,
+            "absolute/reflect": 103,
+            "reflect/reflect": 165,
+            "absolute/absoluteAttack": 37,
+            "attack/defense": 1445,
+            "defense/reflect": 668,
+            "absolute/defense": 231,
+            "absolute/attack": 276,
+            "absolute/absolute": 18
+          },
+          "gapChanges": 3980,
+          "forcedGuards": 6208,
+          "sameTypeSeats": 6779,
+          "longDryGames": 59,
+          "longFlatGames": 63,
+          "noHitGames": 0,
+          "damage": 9778,
+          "dryStreaks": [
+            0,
+            312,
+            476,
+            153,
+            47,
+            12,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            539,
+            398,
+            56,
+            6,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            529,
+            383,
+            68,
+            15,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 27407300,
+          "flatAnimationMs": 5926350,
+          "openingDuels": 5151,
+          "openingHits": 1176,
+          "openingDamage": 6539,
+          "openingNoDamage": 1221,
+          "meanLongestDry": 1.971,
+          "meanLongestFlat": 1.532,
+          "meanFirstHit": 1.586,
+          "dry4Rate": 0.059,
+          "flat3Rate": 0.063,
+          "meanDamage": 9.778,
+          "gapChangeRate": 0.33166666666666667,
+          "meanAnimationSec": 27.4073,
+          "meanFlatSec": 5.92635
+        },
+        "score": 0.489,
+        "scoreInterval": [
+          0.4598823282108469,
+          0.5181176717891531
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.4831666666666667,
+        "unchangedRate": 0.36575,
+        "charged3AttackRate": 0.0009311853990129435,
+        "rareBurnRate": 0.39950501497980984,
+        "meanHpGap": -0.038
+      },
+      "changes": {
+        "score": {
+          "delta": 0,
+          "interval95": [
+            -0.03440435028651572,
+            0.03440435028651572
+          ]
+        },
+        "drawRate": {
+          "delta": -0.036000000000000004,
+          "interval95": [
+            -0.07128305486662745,
+            -0.0007169451333725527
+          ]
+        },
+        "unchanged": {
+          "delta": -0.15233333333333332,
+          "interval95": [
+            -0.15942772792047075,
+            -0.1452389387461959
+          ]
+        },
+        "noDamage": {
+          "delta": -0.22149999999999997,
+          "interval95": [
+            -0.22861553889023928,
+            -0.21438446110976067
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.653,
+          "interval95": [
+            -0.6832792608641123,
+            -0.6227207391358878
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.577,
+          "interval95": [
+            -0.6091870769571591,
+            -0.5448129230428408
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 5,
+        "defenseB": 14,
+        "script": "rush"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 5,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 10,
+        "draws": 14,
+        "losses": 976,
+        "ko": 390,
+        "duels": 11431,
+        "noDamage": 3470,
+        "unchanged": 819,
+        "attacks": 12395,
+        "at3": 15,
+        "rarePlayed": 3739,
+        "rareBurned": 2677,
+        "hpGap": -4318,
+        "tempo": {
+          "standoffs": 342,
+          "blocks": 770,
+          "blockedWithoutCharge": 477,
+          "chargeTurns": 2358,
+          "unchangedPairs": {
+            "attack/defense": 383,
+            "defense/reflect": 266,
+            "absolute/defense": 33,
+            "defense/defense": 8,
+            "reflect/reflect": 21,
+            "absolute/attack": 79,
+            "absolute/reflect": 14,
+            "absolute/absoluteAttack": 15
+          },
+          "gapChanges": 4836,
+          "forcedGuards": 2477,
+          "sameTypeSeats": 9927,
+          "longDryGames": 37,
+          "longFlatGames": 4,
+          "noHitGames": 0,
+          "damage": 13268,
+          "dryStreaks": [
+            25,
+            279,
+            467,
+            192,
+            24,
+            11,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            415,
+            542,
+            39,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            946,
+            50,
+            2,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 35143700,
+          "flatAnimationMs": 2286000,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 1.952,
+          "meanLongestFlat": 0.632,
+          "meanFirstHit": 1.062,
+          "dry4Rate": 0.037,
+          "flat3Rate": 0.004,
+          "meanDamage": 13.268,
+          "gapChangeRate": 0.42306009972880765,
+          "meanAnimationSec": 35.143699999999995,
+          "meanFlatSec": 2.286
+        },
+        "score": 0.017,
+        "scoreInterval": [
+          0.009947295804236096,
+          0.024052704195763906
+        ],
+        "meanDuels": 11.431,
+        "noDamageRate": 0.3035604933951535,
+        "unchangedRate": 0.07164727495407226,
+        "charged3AttackRate": 0.0012101653892698668,
+        "rareBurnRate": 0.41723815461346636,
+        "meanHpGap": -4.318
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 5,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 10,
+        "draws": 27,
+        "losses": 963,
+        "ko": 428,
+        "duels": 11345,
+        "noDamage": 3171,
+        "unchanged": 792,
+        "attacks": 12608,
+        "at3": 12,
+        "rarePlayed": 3807,
+        "rareBurned": 2590,
+        "hpGap": -4133,
+        "tempo": {
+          "standoffs": 317,
+          "blocks": 594,
+          "blockedWithoutCharge": 475,
+          "chargeTurns": 2260,
+          "unchangedPairs": {
+            "attack/defense": 371,
+            "defense/reflect": 247,
+            "absolute/defense": 26,
+            "absolute/attack": 87,
+            "reflect/reflect": 22,
+            "defense/defense": 6,
+            "absolute/reflect": 16,
+            "absolute/absoluteAttack": 17
+          },
+          "gapChanges": 4965,
+          "forcedGuards": 2260,
+          "sameTypeSeats": 9731,
+          "longDryGames": 7,
+          "longFlatGames": 0,
+          "noHitGames": 0,
+          "damage": 13841,
+          "dryStreaks": [
+            21,
+            372,
+            505,
+            95,
+            7,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            430,
+            561,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            935,
+            64,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 32030050,
+          "flatAnimationMs": 1148300,
+          "openingDuels": 2682,
+          "openingHits": 68,
+          "openingDamage": 4289,
+          "openingNoDamage": 824,
+          "meanLongestDry": 1.695,
+          "meanLongestFlat": 0.579,
+          "meanFirstHit": 1.066,
+          "dry4Rate": 0.007,
+          "flat3Rate": 0,
+          "meanDamage": 13.841,
+          "gapChangeRate": 0.4376377258704275,
+          "meanAnimationSec": 32.03005,
+          "meanFlatSec": 1.1482999999999999
+        },
+        "score": 0.0235,
+        "scoreInterval": [
+          0.015739574676449437,
+          0.03126042532355056
+        ],
+        "meanDuels": 11.345,
+        "noDamageRate": 0.27950639048038783,
+        "unchangedRate": 0.06981048920229176,
+        "charged3AttackRate": 0.0009517766497461929,
+        "rareBurnRate": 0.40487728622791935,
+        "meanHpGap": -4.133
+      },
+      "changes": {
+        "score": {
+          "delta": 0.006499999999999999,
+          "interval95": [
+            -0.0004823557187216762,
+            0.013482355718721674
+          ]
+        },
+        "drawRate": {
+          "delta": 0.013,
+          "interval95": [
+            0.002869353465923501,
+            0.023130646534076496
+          ]
+        },
+        "unchanged": {
+          "delta": -0.0018367857517805064,
+          "interval95": [
+            -0.00487508995092279,
+            0.0012015184473617773
+          ]
+        },
+        "noDamage": {
+          "delta": -0.024054102914765785,
+          "interval95": [
+            -0.029577081359387,
+            -0.01853112447014457
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.03,
+          "interval95": [
+            -0.041133167331431734,
+            -0.018866832668568263
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.004,
+          "interval95": [
+            -0.007908198668653804,
+            -0.000091801331346196
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 5,
+        "defenseB": 14,
+        "script": "turtle"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 5,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 71,
+        "draws": 33,
+        "losses": 896,
+        "ko": 2,
+        "duels": 11998,
+        "noDamage": 6852,
+        "unchanged": 3402,
+        "attacks": 7835,
+        "at3": 186,
+        "rarePlayed": 3615,
+        "rareBurned": 3334,
+        "hpGap": -3714,
+        "tempo": {
+          "standoffs": 1650,
+          "blocks": 2343,
+          "blockedWithoutCharge": 1752,
+          "chargeTurns": 2859,
+          "unchangedPairs": {
+            "defense/defense": 386,
+            "reflect/reflect": 107,
+            "attack/defense": 1525,
+            "defense/reflect": 831,
+            "absolute/reflect": 109,
+            "absolute/absoluteAttack": 30,
+            "absolute/attack": 197,
+            "absolute/defense": 198,
+            "absolute/absolute": 19
+          },
+          "gapChanges": 4931,
+          "forcedGuards": 5719,
+          "sameTypeSeats": 10200,
+          "longDryGames": 504,
+          "longFlatGames": 115,
+          "noHitGames": 0,
+          "damage": 6928,
+          "dryStreaks": [
+            0,
+            10,
+            213,
+            273,
+            208,
+            191,
+            76,
+            20,
+            8,
+            1,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            4,
+            302,
+            579,
+            104,
+            9,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            244,
+            405,
+            216,
+            13,
+            28,
+            64,
+            24,
+            4,
+            2,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 35718900,
+          "flatAnimationMs": 9381000,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 3.711,
+          "meanLongestFlat": 1.818,
+          "meanFirstHit": 2.496,
+          "dry4Rate": 0.504,
+          "flat3Rate": 0.115,
+          "meanDamage": 6.928,
+          "gapChangeRate": 0.41098516419403236,
+          "meanAnimationSec": 35.718900000000005,
+          "meanFlatSec": 9.381
+        },
+        "score": 0.0875,
+        "scoreInterval": [
+          0.07045941717763583,
+          0.10454058282236416
+        ],
+        "meanDuels": 11.998,
+        "noDamageRate": 0.5710951825304217,
+        "unchangedRate": 0.28354725787631274,
+        "charged3AttackRate": 0.02373962986598596,
+        "rareBurnRate": 0.4797812634911498,
+        "meanHpGap": -3.714
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 5,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 40,
+        "draws": 28,
+        "losses": 932,
+        "ko": 4,
+        "duels": 11999,
+        "noDamage": 5713,
+        "unchanged": 2648,
+        "attacks": 8313,
+        "at3": 159,
+        "rarePlayed": 3438,
+        "rareBurned": 3512,
+        "hpGap": -4232,
+        "tempo": {
+          "standoffs": 1301,
+          "blocks": 1654,
+          "blockedWithoutCharge": 1347,
+          "chargeTurns": 2758,
+          "unchangedPairs": {
+            "defense/defense": 277,
+            "reflect/reflect": 96,
+            "attack/defense": 1108,
+            "defense/reflect": 646,
+            "absolute/reflect": 107,
+            "absolute/absoluteAttack": 30,
+            "absolute/attack": 209,
+            "absolute/defense": 155,
+            "absolute/absolute": 20
+          },
+          "gapChanges": 6058,
+          "forcedGuards": 5515,
+          "sameTypeSeats": 10106,
+          "longDryGames": 190,
+          "longFlatGames": 15,
+          "noHitGames": 0,
+          "damage": 7978,
+          "dryStreaks": [
+            0,
+            156,
+            415,
+            239,
+            135,
+            39,
+            13,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            11,
+            661,
+            313,
+            14,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            242,
+            532,
+            135,
+            31,
+            33,
+            20,
+            6,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 28971550,
+          "flatAnimationMs": 3718700,
+          "openingDuels": 5068,
+          "openingHits": 1078,
+          "openingDamage": 4332,
+          "openingNoDamage": 1834,
+          "meanLongestDry": 2.537,
+          "meanLongestFlat": 1.333,
+          "meanFirstHit": 2.17,
+          "dry4Rate": 0.19,
+          "flat3Rate": 0.015,
+          "meanDamage": 7.978,
+          "gapChangeRate": 0.504875406283857,
+          "meanAnimationSec": 28.97155,
+          "meanFlatSec": 3.7186999999999997
+        },
+        "score": 0.054,
+        "scoreInterval": [
+          0.040960988517495536,
+          0.06703901148250446
+        ],
+        "meanDuels": 11.999,
+        "noDamageRate": 0.47612301025085424,
+        "unchangedRate": 0.22068505708809066,
+        "charged3AttackRate": 0.01912666907253699,
+        "rareBurnRate": 0.5053237410071942,
+        "meanHpGap": -4.232
+      },
+      "changes": {
+        "score": {
+          "delta": -0.033499999999999995,
+          "interval95": [
+            -0.04716426555312109,
+            -0.019835734446878903
+          ]
+        },
+        "drawRate": {
+          "delta": -0.005000000000000001,
+          "interval95": [
+            -0.018443383842555342,
+            0.00844338384255534
+          ]
+        },
+        "unchanged": {
+          "delta": -0.06286220078822208,
+          "interval95": [
+            -0.06731289452532326,
+            -0.0584115070511209
+          ]
+        },
+        "noDamage": {
+          "delta": -0.09497217227956756,
+          "interval95": [
+            -0.09948583307687829,
+            -0.09045851148225682
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.314,
+          "interval95": [
+            -0.3438068601268441,
+            -0.2841931398731559
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.1,
+          "interval95": [
+            -0.1188184874775282,
+            -0.08118151252247181
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 10,
+        "defenseB": 14,
+        "script": "rush"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 10,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 30,
+        "draws": 42,
+        "losses": 928,
+        "ko": 53,
+        "duels": 11933,
+        "noDamage": 5305,
+        "unchanged": 3200,
+        "attacks": 11222,
+        "at3": 3,
+        "rarePlayed": 4981,
+        "rareBurned": 2828,
+        "hpGap": -3158,
+        "tempo": {
+          "standoffs": 1865,
+          "blocks": 1587,
+          "blockedWithoutCharge": 1335,
+          "chargeTurns": 1853,
+          "unchangedPairs": {
+            "defense/defense": 826,
+            "attack/defense": 1097,
+            "absolute/attack": 213,
+            "absolute/defense": 305,
+            "defense/reflect": 619,
+            "reflect/reflect": 54,
+            "absolute/reflect": 47,
+            "absolute/absolute": 14,
+            "absolute/absoluteAttack": 25
+          },
+          "gapChanges": 4032,
+          "forcedGuards": 5472,
+          "sameTypeSeats": 9361,
+          "longDryGames": 125,
+          "longFlatGames": 81,
+          "noHitGames": 0,
+          "damage": 10900,
+          "dryStreaks": [
+            0,
+            93,
+            442,
+            340,
+            54,
+            38,
+            22,
+            9,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            11,
+            530,
+            378,
+            72,
+            8,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            879,
+            98,
+            10,
+            0,
+            12,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 35916400,
+          "flatAnimationMs": 8667500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 2.617,
+          "meanLongestFlat": 1.539,
+          "meanFirstHit": 1.171,
+          "dry4Rate": 0.125,
+          "flat3Rate": 0.081,
+          "meanDamage": 10.9,
+          "gapChangeRate": 0.3378865331433839,
+          "meanAnimationSec": 35.9164,
+          "meanFlatSec": 8.6675
+        },
+        "score": 0.051,
+        "scoreInterval": [
+          0.038858318169407005,
+          0.06314168183059299
+        ],
+        "meanDuels": 11.933,
+        "noDamageRate": 0.4445654906561636,
+        "unchangedRate": 0.2681639151931618,
+        "charged3AttackRate": 0.00026733202637675994,
+        "rareBurnRate": 0.36214624151619923,
+        "meanHpGap": -3.158
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 10,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 22,
+        "draws": 33,
+        "losses": 945,
+        "ko": 101,
+        "duels": 11863,
+        "noDamage": 4538,
+        "unchanged": 2707,
+        "attacks": 11884,
+        "at3": 1,
+        "rarePlayed": 4917,
+        "rareBurned": 2860,
+        "hpGap": -3431,
+        "tempo": {
+          "standoffs": 1518,
+          "blocks": 1305,
+          "blockedWithoutCharge": 1189,
+          "chargeTurns": 1715,
+          "unchangedPairs": {
+            "defense/defense": 607,
+            "attack/defense": 920,
+            "absolute/attack": 248,
+            "defense/reflect": 536,
+            "absolute/defense": 251,
+            "absolute/absoluteAttack": 21,
+            "reflect/reflect": 57,
+            "absolute/reflect": 55,
+            "absolute/absolute": 12
+          },
+          "gapChanges": 4583,
+          "forcedGuards": 4876,
+          "sameTypeSeats": 9056,
+          "longDryGames": 5,
+          "longFlatGames": 10,
+          "noHitGames": 0,
+          "damage": 11917,
+          "dryStreaks": [
+            0,
+            274,
+            561,
+            160,
+            4,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            27,
+            771,
+            192,
+            10,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            843,
+            152,
+            4,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 30615850,
+          "flatAnimationMs": 3707550,
+          "openingDuels": 3779,
+          "openingHits": 320,
+          "openingDamage": 4937,
+          "openingNoDamage": 1118,
+          "meanLongestDry": 1.897,
+          "meanLongestFlat": 1.185,
+          "meanFirstHit": 1.164,
+          "dry4Rate": 0.005,
+          "flat3Rate": 0.01,
+          "meanDamage": 11.917,
+          "gapChangeRate": 0.38632723594369045,
+          "meanAnimationSec": 30.61585,
+          "meanFlatSec": 3.7075500000000003
+        },
+        "score": 0.0385,
+        "scoreInterval": [
+          0.027882625839307784,
+          0.049117374160692215
+        ],
+        "meanDuels": 11.863,
+        "noDamageRate": 0.38253392902301275,
+        "unchangedRate": 0.22818848520610302,
+        "charged3AttackRate": 0.0000841467519353753,
+        "rareBurnRate": 0.36775106082036774,
+        "meanHpGap": -3.431
+      },
+      "changes": {
+        "score": {
+          "delta": -0.012499999999999997,
+          "interval95": [
+            -0.024096761174546896,
+            -0.0009032388254530989
+          ]
+        },
+        "drawRate": {
+          "delta": -0.009000000000000001,
+          "interval95": [
+            -0.024303059434508882,
+            0.006303059434508882
+          ]
+        },
+        "unchanged": {
+          "delta": -0.03997542998705886,
+          "interval95": [
+            -0.04526923982859214,
+            -0.034681620145525574
+          ]
+        },
+        "noDamage": {
+          "delta": -0.06203156163315082,
+          "interval95": [
+            -0.0686766323094333,
+            -0.05538649095686834
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.12,
+          "interval95": [
+            -0.13993107160266247,
+            -0.10006892839733754
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.07100000000000001,
+          "interval95": [
+            -0.08798180650886732,
+            -0.054018193491132696
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 10,
+        "defenseB": 14,
+        "script": "turtle"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 10,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 62,
+        "draws": 49,
+        "losses": 889,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 8584,
+        "unchanged": 5025,
+        "attacks": 6389,
+        "at3": 142,
+        "rarePlayed": 3999,
+        "rareBurned": 2954,
+        "hpGap": -2898,
+        "tempo": {
+          "standoffs": 3021,
+          "blocks": 2620,
+          "blockedWithoutCharge": 2004,
+          "chargeTurns": 2943,
+          "unchangedPairs": {
+            "attack/defense": 1858,
+            "defense/defense": 1085,
+            "defense/reflect": 1380,
+            "absolute/attack": 137,
+            "absolute/defense": 389,
+            "absolute/reflect": 88,
+            "absolute/absolute": 18,
+            "absolute/absoluteAttack": 9,
+            "reflect/reflect": 61
+          },
+          "gapChanges": 3197,
+          "forcedGuards": 8492,
+          "sameTypeSeats": 10237,
+          "longDryGames": 806,
+          "longFlatGames": 456,
+          "noHitGames": 0,
+          "damage": 5244,
+          "dryStreaks": [
+            0,
+            0,
+            35,
+            159,
+            226,
+            249,
+            137,
+            79,
+            62,
+            36,
+            14,
+            3,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            99,
+            445,
+            335,
+            87,
+            25,
+            8,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            269,
+            89,
+            281,
+            116,
+            85,
+            43,
+            56,
+            19,
+            19,
+            11,
+            11,
+            1
+          ],
+          "animationMs": 34860600,
+          "flatAnimationMs": 13564500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 5.064,
+          "meanLongestFlat": 2.522,
+          "meanFirstHit": 3.395,
+          "dry4Rate": 0.806,
+          "flat3Rate": 0.456,
+          "meanDamage": 5.244,
+          "gapChangeRate": 0.2664166666666667,
+          "meanAnimationSec": 34.8606,
+          "meanFlatSec": 13.5645
+        },
+        "score": 0.0865,
+        "scoreInterval": [
+          0.0699350015046695,
+          0.10306499849533049
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.7153333333333334,
+        "unchangedRate": 0.41875,
+        "charged3AttackRate": 0.022225700422601347,
+        "rareBurnRate": 0.42485258161944484,
+        "meanHpGap": -2.898
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 10,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 29,
+        "draws": 28,
+        "losses": 943,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 6623,
+        "unchanged": 3684,
+        "attacks": 7488,
+        "at3": 87,
+        "rarePlayed": 3731,
+        "rareBurned": 3228,
+        "hpGap": -3904,
+        "tempo": {
+          "standoffs": 2237,
+          "blocks": 1700,
+          "blockedWithoutCharge": 1447,
+          "chargeTurns": 2686,
+          "unchangedPairs": {
+            "attack/defense": 1232,
+            "reflect/reflect": 69,
+            "defense/defense": 666,
+            "defense/reflect": 1119,
+            "absolute/attack": 205,
+            "absolute/defense": 269,
+            "absolute/reflect": 90,
+            "absolute/absolute": 24,
+            "absolute/absoluteAttack": 10
+          },
+          "gapChanges": 5125,
+          "forcedGuards": 8177,
+          "sameTypeSeats": 10152,
+          "longDryGames": 239,
+          "longFlatGames": 47,
+          "noHitGames": 0,
+          "damage": 6950,
+          "dryStreaks": [
+            0,
+            87,
+            412,
+            262,
+            147,
+            61,
+            21,
+            6,
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            1,
+            543,
+            409,
+            41,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            269,
+            510,
+            146,
+            40,
+            18,
+            13,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 26356450,
+          "flatAnimationMs": 4960100,
+          "openingDuels": 5971,
+          "openingHits": 1836,
+          "openingDamage": 4819,
+          "openingNoDamage": 2336,
+          "meanLongestDry": 2.79,
+          "meanLongestFlat": 1.508,
+          "meanFirstHit": 2.083,
+          "dry4Rate": 0.239,
+          "flat3Rate": 0.047,
+          "meanDamage": 6.95,
+          "gapChangeRate": 0.4270833333333333,
+          "meanAnimationSec": 26.356450000000002,
+          "meanFlatSec": 4.960100000000001
+        },
+        "score": 0.043,
+        "scoreInterval": [
+          0.031509193218883104,
+          0.05449080678111689
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.5519166666666667,
+        "unchangedRate": 0.307,
+        "charged3AttackRate": 0.011618589743589744,
+        "rareBurnRate": 0.4638597499640753,
+        "meanHpGap": -3.904
+      },
+      "changes": {
+        "score": {
+          "delta": -0.0435,
+          "interval95": [
+            -0.059006397438574915,
+            -0.027993602561425083
+          ]
+        },
+        "drawRate": {
+          "delta": -0.021,
+          "interval95": [
+            -0.037192792280631756,
+            -0.004807207719368243
+          ]
+        },
+        "unchanged": {
+          "delta": -0.11175000000000002,
+          "interval95": [
+            -0.11782900339860047,
+            -0.10567099660139956
+          ]
+        },
+        "noDamage": {
+          "delta": -0.16341666666666654,
+          "interval95": [
+            -0.1695121815134156,
+            -0.1573211518199175
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.5670000000000001,
+          "interval95": [
+            -0.600641915405403,
+            -0.5333580845945971
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.40900000000000003,
+          "interval95": [
+            -0.43992429538226824,
+            -0.3780757046177318
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "script": "rush"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 74,
+        "draws": 121,
+        "losses": 805,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 6983,
+        "unchanged": 5559,
+        "attacks": 9889,
+        "at3": 3,
+        "rarePlayed": 5390,
+        "rareBurned": 2536,
+        "hpGap": -1799,
+        "tempo": {
+          "standoffs": 3277,
+          "blocks": 2499,
+          "blockedWithoutCharge": 2282,
+          "chargeTurns": 1207,
+          "unchangedPairs": {
+            "defense/reflect": 704,
+            "attack/defense": 1941,
+            "defense/defense": 2057,
+            "absolute/attack": 303,
+            "absolute/reflect": 76,
+            "absolute/defense": 343,
+            "reflect/reflect": 79,
+            "absolute/absoluteAttack": 38,
+            "absolute/absolute": 18
+          },
+          "gapChanges": 2953,
+          "forcedGuards": 8089,
+          "sameTypeSeats": 9971,
+          "longDryGames": 266,
+          "longFlatGames": 479,
+          "noHitGames": 0,
+          "damage": 8165,
+          "dryStreaks": [
+            0,
+            2,
+            195,
+            537,
+            108,
+            50,
+            68,
+            37,
+            2,
+            0,
+            1,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            57,
+            464,
+            383,
+            52,
+            27,
+            13,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            851,
+            91,
+            10,
+            0,
+            44,
+            2,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 35374700,
+          "flatAnimationMs": 15038500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 3.378,
+          "meanLongestFlat": 2.583,
+          "meanFirstHit": 1.311,
+          "dry4Rate": 0.266,
+          "flat3Rate": 0.479,
+          "meanDamage": 8.165,
+          "gapChangeRate": 0.24608333333333332,
+          "meanAnimationSec": 35.3747,
+          "meanFlatSec": 15.0385
+        },
+        "score": 0.1345,
+        "scoreInterval": [
+          0.1166181849405705,
+          0.15238181505942952
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.5819166666666666,
+        "unchangedRate": 0.46325,
+        "charged3AttackRate": 0.0003033673778946304,
+        "rareBurnRate": 0.3199596265455463,
+        "meanHpGap": -1.799
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 33,
+        "draws": 48,
+        "losses": 919,
+        "ko": 2,
+        "duels": 11998,
+        "noDamage": 5477,
+        "unchanged": 4188,
+        "attacks": 11177,
+        "at3": 0,
+        "rarePlayed": 5260,
+        "rareBurned": 2651,
+        "hpGap": -2708,
+        "tempo": {
+          "standoffs": 2431,
+          "blocks": 1846,
+          "blockedWithoutCharge": 1757,
+          "chargeTurns": 1200,
+          "unchangedPairs": {
+            "attack/defense": 1348,
+            "defense/defense": 1410,
+            "absolute/defense": 252,
+            "defense/reflect": 624,
+            "absolute/attack": 371,
+            "reflect/reflect": 65,
+            "absolute/absolute": 11,
+            "absolute/reflect": 69,
+            "absolute/absoluteAttack": 38
+          },
+          "gapChanges": 4047,
+          "forcedGuards": 7331,
+          "sameTypeSeats": 9598,
+          "longDryGames": 17,
+          "longFlatGames": 101,
+          "noHitGames": 0,
+          "damage": 10094,
+          "dryStreaks": [
+            0,
+            189,
+            539,
+            255,
+            16,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            473,
+            426,
+            97,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            825,
+            161,
+            11,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 28222400,
+          "flatAnimationMs": 5694700,
+          "openingDuels": 4639,
+          "openingHits": 1049,
+          "openingDamage": 4919,
+          "openingNoDamage": 1479,
+          "meanLongestDry": 2.101,
+          "meanLongestFlat": 1.632,
+          "meanFirstHit": 1.195,
+          "dry4Rate": 0.017,
+          "flat3Rate": 0.101,
+          "meanDamage": 10.094,
+          "gapChangeRate": 0.3373062177029505,
+          "meanAnimationSec": 28.2224,
+          "meanFlatSec": 5.6947
+        },
+        "score": 0.057,
+        "scoreInterval": [
+          0.04466894192754031,
+          0.06933105807245969
+        ],
+        "meanDuels": 11.998,
+        "noDamageRate": 0.45649274879146523,
+        "unchangedRate": 0.3490581763627271,
+        "charged3AttackRate": 0,
+        "rareBurnRate": 0.335103021109847,
+        "meanHpGap": -2.708
+      },
+      "changes": {
+        "score": {
+          "delta": -0.07750000000000001,
+          "interval95": [
+            -0.09423285261733419,
+            -0.060767147382665844
+          ]
+        },
+        "drawRate": {
+          "delta": -0.073,
+          "interval95": [
+            -0.09522671097038696,
+            -0.050773289029613033
+          ]
+        },
+        "unchanged": {
+          "delta": -0.11419182363727287,
+          "interval95": [
+            -0.12006652309976207,
+            -0.10831712417478367
+          ]
+        },
+        "noDamage": {
+          "delta": -0.12542391787520135,
+          "interval95": [
+            -0.1313429692153284,
+            -0.1195048665350743
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.249,
+          "interval95": [
+            -0.2774990228851942,
+            -0.22050097711480582
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.378,
+          "interval95": [
+            -0.40940562812867015,
+            -0.34659437187132985
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "script": "turtle"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 44,
+        "draws": 74,
+        "losses": 882,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 9749,
+        "unchanged": 6366,
+        "attacks": 4985,
+        "at3": 138,
+        "rarePlayed": 4023,
+        "rareBurned": 2930,
+        "hpGap": -2437,
+        "tempo": {
+          "standoffs": 4561,
+          "blocks": 2347,
+          "blockedWithoutCharge": 1805,
+          "chargeTurns": 2841,
+          "unchangedPairs": {
+            "defense/reflect": 1705,
+            "defense/defense": 2171,
+            "attack/defense": 1709,
+            "absolute/defense": 594,
+            "absolute/attack": 93,
+            "reflect/reflect": 25,
+            "absolute/absoluteAttack": 3,
+            "absolute/reflect": 46,
+            "absolute/absolute": 20
+          },
+          "gapChanges": 2011,
+          "forcedGuards": 11024,
+          "sameTypeSeats": 10886,
+          "longDryGames": 943,
+          "longFlatGames": 741,
+          "noHitGames": 13,
+          "damage": 4061,
+          "dryStreaks": [
+            0,
+            0,
+            0,
+            57,
+            196,
+            153,
+            140,
+            164,
+            107,
+            73,
+            35,
+            62,
+            13
+          ],
+          "flatStreaks": [
+            0,
+            15,
+            244,
+            386,
+            199,
+            85,
+            48,
+            16,
+            6,
+            1,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            13,
+            266,
+            38,
+            110,
+            188,
+            148,
+            55,
+            33,
+            47,
+            46,
+            29,
+            17,
+            10
+          ],
+          "animationMs": 33953300,
+          "flatAnimationMs": 16817500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 6.409,
+          "meanLongestFlat": 3.339,
+          "meanFirstHit": 4.281,
+          "dry4Rate": 0.943,
+          "flat3Rate": 0.741,
+          "meanDamage": 4.061,
+          "gapChangeRate": 0.16758333333333333,
+          "meanAnimationSec": 33.953300000000006,
+          "meanFlatSec": 16.8175
+        },
+        "score": 0.081,
+        "scoreInterval": [
+          0.06613847064028006,
+          0.09586152935971995
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.8124166666666667,
+        "unchangedRate": 0.5305,
+        "charged3AttackRate": 0.027683049147442327,
+        "rareBurnRate": 0.42140083417229973,
+        "meanHpGap": -2.437
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "balanced",
+        "games": 1000,
+        "wins": 8,
+        "draws": 19,
+        "losses": 973,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 7079,
+        "unchanged": 4579,
+        "attacks": 6855,
+        "at3": 72,
+        "rarePlayed": 3782,
+        "rareBurned": 3165,
+        "hpGap": -3654,
+        "tempo": {
+          "standoffs": 3225,
+          "blocks": 1469,
+          "blockedWithoutCharge": 1354,
+          "chargeTurns": 2385,
+          "unchangedPairs": {
+            "defense/reflect": 1454,
+            "defense/defense": 1210,
+            "absolute/defense": 462,
+            "attack/defense": 1188,
+            "absolute/attack": 163,
+            "absolute/absolute": 24,
+            "absolute/absoluteAttack": 3,
+            "absolute/reflect": 52,
+            "reflect/reflect": 23
+          },
+          "gapChanges": 4625,
+          "forcedGuards": 10448,
+          "sameTypeSeats": 10666,
+          "longDryGames": 241,
+          "longFlatGames": 103,
+          "noHitGames": 0,
+          "damage": 6392,
+          "dryStreaks": [
+            0,
+            61,
+            415,
+            283,
+            138,
+            53,
+            32,
+            11,
+            2,
+            1,
+            4,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            427,
+            470,
+            81,
+            19,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            261,
+            502,
+            105,
+            85,
+            21,
+            13,
+            4,
+            4,
+            1,
+            0,
+            4,
+            0
+          ],
+          "animationMs": 24335350,
+          "flatAnimationMs": 5942850,
+          "openingDuels": 6448,
+          "openingHits": 2475,
+          "openingDamage": 5119,
+          "openingNoDamage": 2575,
+          "meanLongestDry": 2.891,
+          "meanLongestFlat": 1.701,
+          "meanFirstHit": 2.216,
+          "dry4Rate": 0.241,
+          "flat3Rate": 0.103,
+          "meanDamage": 6.392,
+          "gapChangeRate": 0.3854166666666667,
+          "meanAnimationSec": 24.33535,
+          "meanFlatSec": 5.94285
+        },
+        "score": 0.0175,
+        "scoreInterval": [
+          0.010664733968348668,
+          0.024335266031651336
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.5899166666666666,
+        "unchangedRate": 0.38158333333333333,
+        "charged3AttackRate": 0.01050328227571116,
+        "rareBurnRate": 0.4555923420181373,
+        "meanHpGap": -3.654
+      },
+      "changes": {
+        "score": {
+          "delta": -0.0635,
+          "interval95": [
+            -0.07878386763944387,
+            -0.04821613236055614
+          ]
+        },
+        "drawRate": {
+          "delta": -0.05499999999999999,
+          "interval95": [
+            -0.07265221576581493,
+            -0.037347784234185055
+          ]
+        },
+        "unchanged": {
+          "delta": -0.14891666666666664,
+          "interval95": [
+            -0.1555059411156798,
+            -0.14232739221765348
+          ]
+        },
+        "noDamage": {
+          "delta": -0.22250000000000003,
+          "interval95": [
+            -0.2283086290511634,
+            -0.21669137094883667
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.702,
+          "interval95": [
+            -0.7315203388872153,
+            -0.6724796611127846
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.638,
+          "interval95": [
+            -0.6692631269295127,
+            -0.6067368730704873
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "styleB": "aggressive"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "aggressive",
+        "games": 1000,
+        "wins": 364,
+        "draws": 238,
+        "losses": 398,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 7641,
+        "unchanged": 5606,
+        "attacks": 9331,
+        "at3": 41,
+        "rarePlayed": 5106,
+        "rareBurned": 2779,
+        "hpGap": -109,
+        "tempo": {
+          "standoffs": 3199,
+          "blocks": 2952,
+          "blockedWithoutCharge": 2407,
+          "chargeTurns": 1490,
+          "unchangedPairs": {
+            "defense/defense": 1897,
+            "absolute/reflect": 105,
+            "attack/defense": 2157,
+            "absolute/attack": 208,
+            "defense/reflect": 749,
+            "absolute/absoluteAttack": 42,
+            "reflect/reflect": 233,
+            "absolute/defense": 201,
+            "absolute/absolute": 14
+          },
+          "gapChanges": 2516,
+          "forcedGuards": 6059,
+          "sameTypeSeats": 5519,
+          "longDryGames": 571,
+          "longFlatGames": 521,
+          "noHitGames": 3,
+          "damage": 7073,
+          "dryStreaks": [
+            0,
+            12,
+            129,
+            288,
+            139,
+            151,
+            94,
+            93,
+            35,
+            18,
+            19,
+            19,
+            3
+          ],
+          "flatStreaks": [
+            0,
+            80,
+            399,
+            360,
+            98,
+            41,
+            13,
+            8,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            3,
+            662,
+            150,
+            42,
+            24,
+            68,
+            23,
+            6,
+            2,
+            11,
+            6,
+            2,
+            1
+          ],
+          "animationMs": 35115800,
+          "flatAnimationMs": 15218500,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 4.537,
+          "meanLongestFlat": 2.697,
+          "meanFirstHit": 1.952,
+          "dry4Rate": 0.571,
+          "flat3Rate": 0.521,
+          "meanDamage": 7.073,
+          "gapChangeRate": 0.20966666666666667,
+          "meanAnimationSec": 35.1158,
+          "meanFlatSec": 15.2185
+        },
+        "score": 0.483,
+        "scoreInterval": [
+          0.45746265740266095,
+          0.508537342597339
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.63675,
+        "unchangedRate": 0.4671666666666667,
+        "charged3AttackRate": 0.004393955631765084,
+        "rareBurnRate": 0.3524413443246671,
+        "meanHpGap": -0.109
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "aggressive",
+        "games": 1000,
+        "wins": 379,
+        "draws": 172,
+        "losses": 449,
+        "ko": 1,
+        "duels": 12000,
+        "noDamage": 5345,
+        "unchanged": 3970,
+        "attacks": 12146,
+        "at3": 19,
+        "rarePlayed": 4813,
+        "rareBurned": 3049,
+        "hpGap": -249,
+        "tempo": {
+          "standoffs": 2056,
+          "blocks": 2030,
+          "blockedWithoutCharge": 1914,
+          "chargeTurns": 1259,
+          "unchangedPairs": {
+            "attack/defense": 1576,
+            "defense/defense": 1030,
+            "absolute/attack": 282,
+            "reflect/reflect": 180,
+            "defense/reflect": 594,
+            "absolute/reflect": 109,
+            "absolute/defense": 134,
+            "absolute/absoluteAttack": 56,
+            "absolute/absolute": 9
+          },
+          "gapChanges": 3734,
+          "forcedGuards": 4786,
+          "sameTypeSeats": 5002,
+          "longDryGames": 45,
+          "longFlatGames": 43,
+          "noHitGames": 0,
+          "damage": 11101,
+          "dryStreaks": [
+            0,
+            391,
+            443,
+            121,
+            31,
+            9,
+            4,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            1,
+            637,
+            319,
+            38,
+            5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            646,
+            303,
+            38,
+            7,
+            4,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 28760200,
+          "flatAnimationMs": 5522500,
+          "openingDuels": 4643,
+          "openingHits": 760,
+          "openingDamage": 6634,
+          "openingNoDamage": 1002,
+          "meanLongestDry": 1.841,
+          "meanLongestFlat": 1.409,
+          "meanFirstHit": 1.428,
+          "dry4Rate": 0.045,
+          "flat3Rate": 0.043,
+          "meanDamage": 11.101,
+          "gapChangeRate": 0.31116666666666665,
+          "meanAnimationSec": 28.7602,
+          "meanFlatSec": 5.5225
+        },
+        "score": 0.465,
+        "scoreInterval": [
+          0.43742412398715586,
+          0.4925758760128442
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.4454166666666667,
+        "unchangedRate": 0.3308333333333333,
+        "charged3AttackRate": 0.0015643010044459082,
+        "rareBurnRate": 0.38781480539302976,
+        "meanHpGap": -0.249
+      },
+      "changes": {
+        "score": {
+          "delta": -0.01799999999999996,
+          "interval95": [
+            -0.050139803626567225,
+            0.014139803626567304
+          ]
+        },
+        "drawRate": {
+          "delta": -0.066,
+          "interval95": [
+            -0.0997142652918366,
+            -0.032285734708163406
+          ]
+        },
+        "unchanged": {
+          "delta": -0.1363333333333333,
+          "interval95": [
+            -0.14430455481713916,
+            -0.12836211184952745
+          ]
+        },
+        "noDamage": {
+          "delta": -0.1913333333333334,
+          "interval95": [
+            -0.19998905195146438,
+            -0.18267761471520244
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.5259999999999999,
+          "interval95": [
+            -0.5580375993536452,
+            -0.4939624006463547
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.47800000000000004,
+          "interval95": [
+            -0.5116996478279441,
+            -0.44430035217205593
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "styleB": "patient"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "patient",
+        "games": 1000,
+        "wins": 394,
+        "draws": 218,
+        "losses": 388,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 8608,
+        "unchanged": 6178,
+        "attacks": 7286,
+        "at3": 88,
+        "rarePlayed": 5299,
+        "rareBurned": 2622,
+        "hpGap": -35,
+        "tempo": {
+          "standoffs": 4174,
+          "blocks": 2581,
+          "blockedWithoutCharge": 2004,
+          "chargeTurns": 1853,
+          "unchangedPairs": {
+            "defense/defense": 2574,
+            "attack/defense": 1796,
+            "absolute/reflect": 122,
+            "defense/reflect": 832,
+            "absolute/defense": 338,
+            "reflect/reflect": 294,
+            "absolute/attack": 157,
+            "absolute/absolute": 14,
+            "absolute/absoluteAttack": 51
+          },
+          "gapChanges": 2248,
+          "forcedGuards": 6720,
+          "sameTypeSeats": 5800,
+          "longDryGames": 757,
+          "longFlatGames": 656,
+          "noHitGames": 12,
+          "damage": 5627,
+          "dryStreaks": [
+            0,
+            2,
+            64,
+            177,
+            169,
+            133,
+            131,
+            136,
+            57,
+            43,
+            45,
+            31,
+            12
+          ],
+          "flatStreaks": [
+            0,
+            39,
+            305,
+            393,
+            150,
+            63,
+            30,
+            13,
+            6,
+            1,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            12,
+            561,
+            137,
+            44,
+            20,
+            114,
+            39,
+            11,
+            5,
+            28,
+            10,
+            15,
+            4
+          ],
+          "animationMs": 34435900,
+          "flatAnimationMs": 16447000,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 5.518,
+          "meanLongestFlat": 3.071,
+          "meanFirstHit": 2.689,
+          "dry4Rate": 0.757,
+          "flat3Rate": 0.656,
+          "meanDamage": 5.627,
+          "gapChangeRate": 0.18733333333333332,
+          "meanAnimationSec": 34.435900000000004,
+          "meanFlatSec": 16.447
+        },
+        "score": 0.503,
+        "scoreInterval": [
+          0.47671540734914014,
+          0.5292845926508599
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.7173333333333334,
+        "unchangedRate": 0.5148333333333334,
+        "charged3AttackRate": 0.012077957727147955,
+        "rareBurnRate": 0.33101881075621764,
+        "meanHpGap": -0.035
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "patient",
+        "games": 1000,
+        "wins": 402,
+        "draws": 190,
+        "losses": 408,
+        "ko": 2,
+        "duels": 12000,
+        "noDamage": 5780,
+        "unchanged": 4092,
+        "attacks": 10918,
+        "at3": 31,
+        "rarePlayed": 5039,
+        "rareBurned": 2851,
+        "hpGap": 1,
+        "tempo": {
+          "standoffs": 2504,
+          "blocks": 1747,
+          "blockedWithoutCharge": 1588,
+          "chargeTurns": 1529,
+          "unchangedPairs": {
+            "attack/defense": 1285,
+            "absolute/attack": 248,
+            "defense/defense": 1310,
+            "defense/reflect": 624,
+            "absolute/absoluteAttack": 55,
+            "reflect/reflect": 234,
+            "absolute/reflect": 129,
+            "absolute/defense": 194,
+            "absolute/absolute": 13
+          },
+          "gapChanges": 3843,
+          "forcedGuards": 5178,
+          "sameTypeSeats": 5184,
+          "longDryGames": 74,
+          "longFlatGames": 66,
+          "noHitGames": 0,
+          "damage": 10333,
+          "dryStreaks": [
+            0,
+            315,
+            458,
+            153,
+            50,
+            12,
+            8,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            585,
+            349,
+            59,
+            5,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            546,
+            347,
+            75,
+            19,
+            8,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 27867150,
+          "flatAnimationMs": 5499800,
+          "openingDuels": 5130,
+          "openingHits": 916,
+          "openingDamage": 7006,
+          "openingNoDamage": 1252,
+          "meanLongestDry": 2.031,
+          "meanLongestFlat": 1.493,
+          "meanFirstHit": 1.613,
+          "dry4Rate": 0.074,
+          "flat3Rate": 0.066,
+          "meanDamage": 10.333,
+          "gapChangeRate": 0.32025,
+          "meanAnimationSec": 27.867150000000002,
+          "meanFlatSec": 5.4998000000000005
+        },
+        "score": 0.497,
+        "scoreInterval": [
+          0.47075204462204645,
+          0.5232479553779535
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.4816666666666667,
+        "unchangedRate": 0.341,
+        "charged3AttackRate": 0.002839347865909507,
+        "rareBurnRate": 0.36134347275031686,
+        "meanHpGap": 0.001
+      },
+      "changes": {
+        "score": {
+          "delta": -0.006000000000000005,
+          "interval95": [
+            -0.03994978321522425,
+            0.02794978321522424
+          ]
+        },
+        "drawRate": {
+          "delta": -0.027999999999999997,
+          "interval95": [
+            -0.06108872464446459,
+            0.005088724644464596
+          ]
+        },
+        "unchanged": {
+          "delta": -0.1738333333333334,
+          "interval95": [
+            -0.18155967914456558,
+            -0.1661069875221012
+          ]
+        },
+        "noDamage": {
+          "delta": -0.2356666666666667,
+          "interval95": [
+            -0.243806829671911,
+            -0.22752650366142238
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.683,
+          "interval95": [
+            -0.713013672822776,
+            -0.6529863271772242
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.5900000000000001,
+          "interval95": [
+            -0.6215015742202944,
+            -0.5584984257797058
+          ]
+        }
+      }
+    },
+    {
+      "matchup": {
+        "defenseA": 14,
+        "defenseB": 14,
+        "styleB": "trickster"
+      },
+      "before": {
+        "rulesVersion": "persistent",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "trickster",
+        "games": 1000,
+        "wins": 454,
+        "draws": 197,
+        "losses": 349,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 8497,
+        "unchanged": 6133,
+        "attacks": 7721,
+        "at3": 62,
+        "rarePlayed": 5265,
+        "rareBurned": 2605,
+        "hpGap": 221,
+        "tempo": {
+          "standoffs": 3944,
+          "blocks": 2786,
+          "blockedWithoutCharge": 2189,
+          "chargeTurns": 1767,
+          "unchangedPairs": {
+            "defense/defense": 2314,
+            "attack/defense": 1974,
+            "absolute/reflect": 131,
+            "absolute/absoluteAttack": 58,
+            "defense/reflect": 841,
+            "absolute/attack": 157,
+            "reflect/reflect": 297,
+            "absolute/defense": 347,
+            "absolute/absolute": 14
+          },
+          "gapChanges": 2292,
+          "forcedGuards": 6963,
+          "sameTypeSeats": 6435,
+          "longDryGames": 715,
+          "longFlatGames": 630,
+          "noHitGames": 7,
+          "damage": 5825,
+          "dryStreaks": [
+            0,
+            2,
+            65,
+            218,
+            170,
+            155,
+            130,
+            123,
+            39,
+            32,
+            33,
+            26,
+            7
+          ],
+          "flatStreaks": [
+            0,
+            49,
+            321,
+            381,
+            137,
+            61,
+            31,
+            12,
+            4,
+            2,
+            2,
+            0,
+            0
+          ],
+          "firstHits": [
+            7,
+            536,
+            161,
+            57,
+            32,
+            105,
+            41,
+            15,
+            10,
+            17,
+            9,
+            10,
+            0
+          ],
+          "animationMs": 34591000,
+          "flatAnimationMs": 16427000,
+          "openingDuels": 0,
+          "openingHits": 0,
+          "openingDamage": 0,
+          "openingNoDamage": 0,
+          "meanLongestDry": 5.182,
+          "meanLongestFlat": 3.027,
+          "meanFirstHit": 2.5570000000000004,
+          "dry4Rate": 0.715,
+          "flat3Rate": 0.63,
+          "meanDamage": 5.825,
+          "gapChangeRate": 0.191,
+          "meanAnimationSec": 34.591,
+          "meanFlatSec": 16.427
+        },
+        "score": 0.5525,
+        "scoreInterval": [
+          0.5252620817906957,
+          0.5797379182093043
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.7080833333333333,
+        "unchangedRate": 0.5110833333333333,
+        "charged3AttackRate": 0.008030047921253723,
+        "rareBurnRate": 0.3310038119440915,
+        "meanHpGap": 0.221
+      },
+      "after": {
+        "rulesVersion": "opening",
+        "defenseA": 14,
+        "defenseB": 14,
+        "difficultyA": "hard",
+        "difficultyB": "hard",
+        "styleA": "balanced",
+        "styleB": "trickster",
+        "games": 1000,
+        "wins": 407,
+        "draws": 170,
+        "losses": 423,
+        "ko": 0,
+        "duels": 12000,
+        "noDamage": 5714,
+        "unchanged": 4080,
+        "attacks": 11160,
+        "at3": 30,
+        "rarePlayed": 5155,
+        "rareBurned": 2733,
+        "hpGap": -15,
+        "tempo": {
+          "standoffs": 2464,
+          "blocks": 1746,
+          "blockedWithoutCharge": 1616,
+          "chargeTurns": 1504,
+          "unchangedPairs": {
+            "attack/defense": 1316,
+            "absolute/attack": 244,
+            "defense/defense": 1256,
+            "reflect/reflect": 265,
+            "defense/reflect": 619,
+            "absolute/defense": 171,
+            "absolute/reflect": 136,
+            "absolute/absolute": 17,
+            "absolute/absoluteAttack": 56
+          },
+          "gapChanges": 3769,
+          "forcedGuards": 5213,
+          "sameTypeSeats": 5236,
+          "longDryGames": 63,
+          "longFlatGames": 50,
+          "noHitGames": 0,
+          "damage": 10567,
+          "dryStreaks": [
+            0,
+            346,
+            465,
+            126,
+            43,
+            12,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0
+          ],
+          "flatStreaks": [
+            0,
+            614,
+            336,
+            45,
+            3,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstHits": [
+            0,
+            523,
+            407,
+            55,
+            11,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "animationMs": 28071400,
+          "flatAnimationMs": 5500000,
+          "openingDuels": 5057,
+          "openingHits": 846,
+          "openingDamage": 7192,
+          "openingNoDamage": 1125,
+          "meanLongestDry": 1.946,
+          "meanLongestFlat": 1.444,
+          "meanFirstHit": 1.569,
+          "dry4Rate": 0.063,
+          "flat3Rate": 0.05,
+          "meanDamage": 10.567,
+          "gapChangeRate": 0.3140833333333333,
+          "meanAnimationSec": 28.0714,
+          "meanFlatSec": 5.5
+        },
+        "score": 0.492,
+        "scoreInterval": [
+          0.4640551452855804,
+          0.5199448547144195
+        ],
+        "meanDuels": 12,
+        "noDamageRate": 0.4761666666666667,
+        "unchangedRate": 0.34,
+        "charged3AttackRate": 0.002688172043010753,
+        "rareBurnRate": 0.3464756592292089,
+        "meanHpGap": -0.015
+      },
+      "changes": {
+        "score": {
+          "delta": -0.0605,
+          "interval95": [
+            -0.09540030989061449,
+            -0.025599690109385502
+          ]
+        },
+        "drawRate": {
+          "delta": -0.026999999999999996,
+          "interval95": [
+            -0.05897108769022713,
+            0.004971087690227138
+          ]
+        },
+        "unchanged": {
+          "delta": -0.1710833333333333,
+          "interval95": [
+            -0.1790518279808328,
+            -0.16311483868583382
+          ]
+        },
+        "noDamage": {
+          "delta": -0.2319166666666666,
+          "interval95": [
+            -0.24064933351569662,
+            -0.2231839998176366
+          ]
+        },
+        "dry4Rate": {
+          "delta": -0.6519999999999999,
+          "interval95": [
+            -0.6828840638193224,
+            -0.6211159361806774
+          ]
+        },
+        "flat3Rate": {
+          "delta": -0.58,
+          "interval95": [
+            -0.6129001940044593,
+            -0.5470998059955406
+          ]
+        }
+      }
+    }
+  ]
+}

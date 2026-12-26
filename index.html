@@ -26,6 +26,9 @@
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
 
       <section class="main-menu" id="mainMenu" aria-label="主菜单">
+        <button id="tryPoise" type="button">
+          <span id="menuVersion"></span> 试练受击起势 <span aria-hidden="true">›</span>
+        </button>
         <div class="menu-content">
           <h1 class="menu-title">双人卡牌<span>对决</span></h1>
           <p class="menu-intro">暗置两张，翻开一张。<br />读懂对手，再做选择。</p>
@@ -67,11 +70,21 @@
               </p>
             </div>
 
+            <div class="opening-guide">
+              <h3>破阵</h3>
+              <p>上一次交锋双方都没掉血，下次交锋双方都能破阵。此时，普通进攻遇到普通防御，0–2 层蓄力也能造成 1 点伤害。3 层起依然全额击穿。绝对防御和反弹照常生效。</p>
+              <p>有人受伤后解除。继续无伤则保留到下一次交锋，跨回合也有效。开局没有破阵。旧存档沿用原规则。</p>
+            </div>
+            <div class="opening-guide">
+              <h3>受击起势</h3>
+              <p>出牌前双方蓄力都是 0 层时，你打出蓄力，对方打出普通进攻。你会损失 1 点生命，同时获得第 1 层蓄力。只剩 1 点生命时仍会倒下。</p>
+              <p>若任一方已有蓄力，普通进攻就能打断蓄力。绝对进攻始终能打断。出牌时按 F 可以试算不同牌型。</p>
+            </div>
             <div class="rule-grid">
               <article class="setup-rule-card">
                 <h3>进攻</h3>
                 <p><strong>功能：</strong>命中时造成 <b>1 + 当前蓄力层数</b> 点伤害。打出攻击即消耗全部蓄力，被防住或反弹也会清零。</p>
-                <p><strong>结算：</strong>若没有被防御或反弹处理，就直接伤害对方。若撞上普通防御，通常被挡住；若攻击时已有 3 层蓄力，则普通防御挡不住。</p>
+                <p>低于 3 层时遇到普防，平时被挡住，破阵时造成 1 点。达到 3 层时可全额击穿普通防御。</p>
                 <p><strong>例子：</strong>你有 2 层蓄力打出进攻，AI 打出蓄力，你造成 3 点伤害，然后你的蓄力变为 0。</p>
               </article>
 
@@ -85,8 +98,8 @@
               <article class="setup-rule-card">
                 <h3>普通防御</h3>
                 <p><strong>功能：</strong>用于防住普通进攻。</p>
-                <p><strong>结算：</strong>能挡住 0-2 层蓄力的普通进攻；挡不住 3 层蓄力的普通进攻，也挡不住绝对进攻。</p>
-                <p><strong>例子：</strong>AI 0 层蓄力打出进攻，你打出普通防御，AI 的进攻无效。若 AI 有 3 层蓄力，则你仍会受到 4 点伤害。</p>
+                <p>平时挡住 0–2 层普通进攻。破阵时仍承受 1 点。面对绝对进攻或至少 3 层的普通进攻，会承受全额伤害。</p>
+                <p>例如对手有 2 层蓄力，普通进攻原本造成 3 点。普防在破阵时仍能挡掉其中 2 点。</p>
               </article>
 
               <article class="setup-rule-card">
@@ -99,7 +112,7 @@
               <article class="setup-rule-card">
                 <h3>蓄力</h3>
                 <p><strong>功能：</strong>为后续攻击增加伤害，每层蓄力让攻击伤害 +1，并可能让普通进攻或绝对进攻获得击穿能力。</p>
-                <p><strong>结算：</strong>若没有撞上对方的攻击牌，蓄力成功，蓄力层数 +1；若撞上进攻或绝对进攻，本次蓄力失败。</p>
+                <p>未受攻击时蓄力 +1。双方都是 0 层时，遇到普通进攻也能起势。其他攻击打断本次蓄力，已有层数保留。</p>
                 <p><strong>特殊：</strong>跨回合保留剩余蓄力；打出进攻或绝对进攻时清空蓄力，即使被挡住也会消耗。旧存档沿用原规则。</p>
                 <p><strong>例子：</strong>你回合结束时剩 2 层蓄力，新回合开始仍有 2 层，下一次进攻命中可造成 3 点伤害；如果你打出蓄力而 AI 打出防御，你的蓄力 +1。</p>
               </article>
@@ -146,10 +159,10 @@
             </label>
             <label class="setting-row"><span>界面动画</span><input type="checkbox" data-setting="motion" checked /></label>
             <label class="setting-row"><span>快速交锋 · 2 倍速</span><input type="checkbox" data-setting="fast" /></label>
-            <label class="setting-row"><span>出牌时推演对手明牌</span><input type="checkbox" data-setting="forecast" /></label>
+            <label class="setting-row"><span>出牌推演、暗牌试算与余牌提醒</span><input type="checkbox" data-setting="forecast" /></label>
             <label class="setting-row"><span>操作音效</span><input type="checkbox" data-setting="sound" /></label>
           </div>
-          <p class="shortcut-guide">键盘操作　数字 1–9、0、-、= 对应手牌位置，翻牌和出牌用 1、2。空格确认，退格键撤回选择，Esc 关闭预览或跳过交锋。聚焦按钮后也可按 Enter 操作。</p>
+          <p class="shortcut-guide">键盘操作　数字 1–9、0、-、= 对应手牌位置，翻牌和出牌用 1、2。出牌时按 F 试算暗牌。空格确认，单机选好两张同类牌后可按 Shift + 空格快出。退格键撤回选择，Esc 关闭预览或跳过交锋。聚焦按钮后也可按 Enter 操作。</p>
         </section>
 
         <section class="detail-section" id="pvpDetail" data-detail-panel="pvp">
@@ -197,6 +210,8 @@
           <section class="match-preview" aria-label="对战牌组">
             <div id="matchDecks"></div>
             <p>每副牌 30 张 · 起手 10 张 · 跨回合保留蓄力</p>
+            <p class="opening-tip"><b>破阵</b>　双方无伤后，下次 0–2 层普攻遇普防也能造成 1 点。</p>
+            <p class="opening-tip"><b>起势</b>　双方都是 0 层时，蓄力遇普攻会受 1 点伤害，仍能蓄力 +1。</p>
           </section>
           </div>
         </section>
@@ -207,6 +222,14 @@
             <article><h3>手动存档</h3><p id="loadStatus"></p><button class="ghost-action" id="loadGame">读取手动存档</button></article>
           </div>
           <div class="room-actions"><button class="primary-action" id="saveGame">保存当前对局</button><p id="saveStatus" role="status"></p></div>
+          <section id="previousSaves" hidden>
+            <h3>旧版存档</h3>
+            <p>沿用原来的对战规则。继续后，进度写入本版，旧档保持不变。</p>
+            <div class="save-slots">
+              <article><h3>旧版自动存档</h3><p id="previousAutoStatus"></p><button class="ghost-action" id="loadPreviousAuto">读取旧版自动存档</button></article>
+              <article><h3>旧版手动存档</h3><p id="previousManualStatus"></p><button class="ghost-action" id="loadPreviousManual">读取旧版手动存档</button></article>
+            </div>
+          </section>
         </section>
         <section class="detail-section" data-detail-panel="practice">
           <nav class="practice-nav" aria-label="练习与复盘">
@@ -217,12 +240,16 @@
           <div id="drill" class="practice-page">
           <section class="tactical-practice" aria-labelledby="tacticalHeading">
             <h3 id="tacticalHeading">战术挑战</h3>
-            <p>在固定局面中实际出牌，练习打断蓄力、应对反弹和规划反击。</p>
+            <p>在固定局面中实际出牌，练习破阵、受击起势和反击。</p>
             <label class="difficulty-field">选择挑战<select id="tacticalScenario"></select></label>
             <p id="tacticalGoal"></p><p id="tacticalState" aria-live="polite"></p>
             <div id="tacticalChoices" class="practice-answers" aria-label="可打出的牌"></div>
             <p id="tacticalFeedback" role="status"></p>
-            <button class="ghost-action" id="tacticalRestart" type="button">重新挑战</button>
+            <div class="tactical-actions">
+              <button class="ghost-action" id="tacticalRestart" type="button">重新挑战</button>
+              <button class="primary-action" id="tacticalNext" type="button" hidden>下一关</button>
+              <button class="primary-action" id="tacticalFinish" type="button" data-menu-target="ai" hidden>对战 AI</button>
+            </div>
           </section>
           <div class="training-start"><button class="primary-action" id="startTutorial">开始引导对局</button><p>固定起手，前三次交锋提供提示。引导不会覆盖正式存档。</p></div>
           </div>
@@ -235,6 +262,10 @@
             <label class="replay-source" for="replaySource">选择对局 <select id="replaySource"><option value="current">当前对局</option></select></label>
             <p id="replaySummary"></p>
             <p id="replayMetrics" class="replay-note"></p>
+            <div id="replayLesson" hidden>
+              <p id="lessonCopy" aria-live="polite"></p>
+              <button id="lessonJump" class="ghost-action" type="button">看下一手</button>
+            </div>
             <div class="replay-stage">
               <div class="replay-cards" id="replayCards"></div>
               <div class="combat-fx" id="replayFx" hidden aria-hidden="true"></div>
@@ -264,7 +295,14 @@
 
       <section class="table" id="gameTable" hidden>
 
-        <ol class="phase-stepper" id="phaseProgress" aria-label="交锋流程"></ol>
+        <div class="turn-header">
+          <ol class="phase-stepper" id="phaseProgress" aria-label="交锋流程"></ol>
+          <div id="openingNotice" class="opening-notice" role="status" hidden>
+            <strong><span class="opening-cause">上次无伤 · </span><span id="openingLabel">破阵</span></strong>
+            <span>0–2 层普攻对普防固定 1 点</span>
+            <small>绝防、反弹照常</small>
+          </div>
+        </div>
         <div class="battlefield">
           <article class="player-board opponent-board" id="player-2" aria-label="对手战场"></article>
           <article class="player-board human-board" id="player-1" aria-label="你的战场"></article>
@@ -282,8 +320,10 @@
           </div>
 
           <div class="actions">
+            <p id="reserveNotice" role="status" hidden></p>
             <button id="mainAction" class="primary-action">确认布置</button>
             <button id="undoDraft" class="ghost-action" disabled>撤回选择</button>
+            <button id="quickPlay" class="ghost-action" aria-keyshortcuts="Shift+Space" title="翻开并打出左牌，消耗两张同类牌（Shift + 空格）" hidden>同牌快出</button>
             <button id="skipCombat" class="primary-action" hidden>跳过交锋</button>
           </div>
 
@@ -312,6 +352,17 @@
       </section>
     </main>
 
+    <dialog id="forecastDialog" aria-labelledby="forecastTitle" aria-describedby="forecastHelp">
+      <header>
+        <h2 id="forecastTitle">暗牌试算</h2>
+        <form method="dialog"><button class="ghost-action" autofocus>回到出牌</button></form>
+      </header>
+      <p id="forecastHelp">假设对手改打另一张牌，点选牌型比较结果。试算不会提交选择。</p>
+      <div class="forecast-types" role="group" aria-label="假设对手打出"></div>
+      <p class="forecast-note">未公开张数包含暗弃和牌库中的牌，不能据此确定对手手牌。</p>
+      <section class="forecast-outcomes" aria-live="polite" aria-atomic="true"></section>
+      <div class="forecast-history"></div>
+    </dialog>
     <dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
       <form method="dialog">
         <h2 id="confirmTitle"></h2>

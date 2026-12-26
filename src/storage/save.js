@@ -1,8 +1,12 @@
 import { assertGame, applyAction, getOutcome, outcomeMessage, newId } from '../core/game.js';
 import { AI_STYLES } from '../ai/policy.js';
 import { replayFromView } from './replays.js';
-export const SAVE_KEY = 'duel-card-battle-save';
-export const AUTO_SAVE_KEY = 'duel-card-battle-autosave';
+// Portable versions can share a Chromium profile. Never place a poise game
+// in a slot that a previous executable expects to be able to deserialize.
+export const PREVIOUS_SAVE_KEY = 'duel-card-battle-save';
+export const PREVIOUS_AUTO_KEY = 'duel-card-battle-autosave';
+export const SAVE_KEY = PREVIOUS_SAVE_KEY + '-1.9';
+export const AUTO_SAVE_KEY = PREVIOUS_AUTO_KEY + '-1.9';
 export const SETTINGS_KEY = 'duel-card-battle-settings';
 
 // Old clients must reject new-rule saves instead of silently using old combat rules.
@@ -43,16 +47,21 @@ function checkLocalState(game) {
 }
 
 export function inspectSaves(read) {
-  const slots = [AUTO_SAVE_KEY, SAVE_KEY].map(key => {
+  function inspect(key) {
     const raw = read(key);
     if (!raw) return { key, status: 'empty' };
     try {
       const { game, difficulty, savedAt } = decodeSave(raw);
-      return { key, status: game.phase === 'gameover' ? 'finished' : 'active', round: game.round,
+      return { key, status: game.phase === 'gameover' ? 'finished' : 'active', round: game.round, rulesVersion: game.rulesVersion || 'classic',
         duel: game.duel, phase: game.phase, difficulty, savedAt, hp: game.players.map(p => p.hp) };
     } catch (error) { return { key, status: 'invalid', error: error.message }; }
-  });
-  return { slots, resume: slots.find(slot => slot.status === 'active') };
+  }
+  const slots = [AUTO_SAVE_KEY, SAVE_KEY].map(inspect);
+  const previous = [PREVIOUS_AUTO_KEY, PREVIOUS_SAVE_KEY].map(inspect);
+  const active = slot => slot.status === 'active';
+  // An old starting point must not reappear as unfinished after a win.
+  const resume = slots.find(active) || (!slots.some(slot => slot.status === 'finished') ? previous.find(active) : undefined);
+  return { slots, previous, resume };
 }
 function migrateLegacy(input) {
   const game = structuredClone(input.state);

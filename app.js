@@ -1,15 +1,16 @@
-import { CARD_TYPES, FIXED_COUNTS, FLEX_CARD_COUNT, rulesFor, cardDescription, cardLabel } from './src/core/game.js';
-import { CARD_ORDER, KEYS, deckStrip, renderIntel } from './src/ui/briefing.js';
+import { version } from './package.json';
+import { CARD_TYPES, FIXED_COUNTS, FLEX_CARD_COUNT, rulesFor, cardDescription, cardLabel, openingActive, canPoise } from './src/core/game.js';
+import { CARD_ORDER, KEYS, deckStrip, renderIntel, showForecast, startingOdds, reserveHint } from './src/ui/briefing.js';
 import { AI_STYLES } from './src/ai/policy.js';
 import { LocalSession } from './src/session/local.js';
 import { RemoteSession } from './src/session/remote.js';
-import { composeView } from './src/session/draft.js';
-import { encodeSave, decodeSave, inspectSaves, AUTO_SAVE_KEY, SAVE_KEY, SETTINGS_KEY } from './src/storage/save.js';
+import { composeView, matchingSlot } from './src/session/draft.js';
+import { encodeSave, decodeSave, inspectSaves, AUTO_SAVE_KEY, SAVE_KEY, SETTINGS_KEY, PREVIOUS_SAVE_KEY, PREVIOUS_AUTO_KEY } from './src/storage/save.js';
 import { setupPractice } from './src/ui/practice.js';
 import { setupReview } from './src/ui/review.js';
 import { createReplayLibrary } from './src/storage/replays.js';
 import { playSound } from './src/ui/sound.js';
-import { icon, CARD_KEYWORDS, battleCues } from './src/ui/presentation.js';
+import { icon, CARD_KEYWORDS, openingKeyword, exchangeText } from './src/ui/presentation.js';
 import { createBattleEffects } from './src/ui/effects.js';
 
 const $ = id => document.getElementById(id);
@@ -204,7 +205,7 @@ const detailCopy = {
     title: "对战 AI",
     intro: "双方暗置两张，翻开一张，再各自决定打出哪张。两张布置牌都会消耗。"
   },
-  practice: { kicker: '练习', title: '练习与复盘', intro: '用固定局面练习拆招，或回看最近 20 局的公开交锋。' }
+  practice: { kicker: '练习', title: '练习与复盘', intro: '用固定局面练习拆招，或回看本机保存的公开交锋。' }
 };
 
 function getConfig(index) {
@@ -232,6 +233,8 @@ function renderDeckBuilders() {
       <div class="builder-balance"><i></i></div>
       <div class="builder-total"><span data-total></span><span data-charge></span></div>
       <div class="deck-strip"></div>
+      <div class="builder-odds"><span>起手至少 2 张的概率</span>
+        <span>防御或反弹 <b data-guard-odds></b></span><span>蓄力 <b data-charge-odds></b></span></div>
     `;
     deckBuilders.appendChild(builder);
   });
@@ -257,6 +260,9 @@ function updateBuilders() {
     builder.querySelector("[data-total]").textContent = `总数 ${total}/30`;
     builder.querySelector(".builder-balance i").style.width = `${100 * defense / FLEX_CARD_COUNT}%`;
     builder.querySelector(".deck-strip").innerHTML = deckStrip({defense});
+    const odds = startingOdds({ defense });
+    builder.querySelector('[data-guard-odds]').textContent = odds.guard;
+    builder.querySelector('[data-charge-odds]').textContent = odds.charge;
   });
   $('matchDecks').innerHTML = [HUMAN, AI].map(i =>
     `<h3>${i === HUMAN ? '我的牌组' : 'AI 牌组'}</h3><div class="deck-strip">${deckStrip(getConfig(i))}</div>`).join('');
@@ -264,6 +270,7 @@ function updateBuilders() {
 }
 
 function showMainMenu() {
+  $('forecastDialog').close();
   review?.stop();
   battleEffects.clear(false);
   window.scrollTo(0, 0);
@@ -278,8 +285,10 @@ function showMainMenu() {
     online.active && !live ? '返回房间 ' : '继续游戏 ';
   const source = live || resume;
   const fallback = slots[0].status === 'invalid';
+  const slotNames = { [AUTO_SAVE_KEY]: '自动存档', [SAVE_KEY]: '手动存档',
+    [PREVIOUS_AUTO_KEY]: '旧版自动存档', [PREVIOUS_SAVE_KEY]: '旧版手动存档' };
   $('resumeSummary').textContent = online.active ? online.status :
-    source ? `${tutorialMode ? '引导局' : live ? '当前对局' : resume.key === SAVE_KEY ? '手动存档' : '自动存档'} · 第 ${source.round} 回合 · 第 ${source.duel} 次交锋 · ${PHASES[source.phase].title}` :
+    source ? `${tutorialMode ? '引导局' : live ? '当前对局' : slotNames[resume.key]} · 第 ${source.round} 回合 · 第 ${source.duel} 次交锋 · ${PHASES[source.phase].title}` :
       fallback ? '自动存档不可用，请查看存档管理。' : '';
   $('resumeSummary').hidden = !$('resumeSummary').textContent;
 }
@@ -321,7 +330,7 @@ function describeSlot(slot) {
   if (slot.status === 'invalid') return '无法读取 · ' + slot.error;
   const time = Number.isFinite(Date.parse(slot.savedAt)) ? new Date(slot.savedAt).toLocaleString('zh-CN') : '旧版存档';
   const difficulty = { easy: '简单', normal: '普通', hard: '困难' }[slot.difficulty];
-  return `${time}\n第 ${slot.round} 回合 · 第 ${slot.duel} 次交锋 · ${PHASES[slot.phase].title}\n${difficulty} · 我方生命 ${slot.hp[0]} / 对手 ${slot.hp[1]}`;
+  return `${time}\n第 ${slot.round} 回合 · 第 ${slot.duel} 次交锋 · ${PHASES[slot.phase].title}\n${difficulty} · 我方生命 ${slot.hp[0]} / 对手 ${slot.hp[1]}\n${rulesFor(slot.rulesVersion).label}`;
 }
 function updateStorageStatus() {
   const info = inspectSaves(safeRead);
@@ -335,6 +344,12 @@ function updateStorageStatus() {
   const canLoad = slot => !online.active && ['active','finished'].includes(slot.status);
   loadGameButton.disabled = !canLoad(manual);
   $('loadAuto').disabled = !canLoad(automatic);
+  const [oldAuto, oldManual] = info.previous;
+  $('previousSaves').hidden = info.previous.every(s => s.status === 'empty');
+  $('previousAutoStatus').textContent = describeSlot(oldAuto);
+  $('previousManualStatus').textContent = describeSlot(oldManual);
+  $('loadPreviousAuto').disabled = !canLoad(oldAuto);
+  $('loadPreviousManual').disabled = !canLoad(oldManual);
   return info;
 }
 function safeRead(key) { try { return localStorage.getItem(key); } catch { return null; } }
@@ -378,6 +393,10 @@ function handleRoom(message) {
   const status = { waiting: '等待玩家加入。', lobby: '双方确认牌组并准备后开始。', playing: '对局进行中。', paused: '对手断线，最多等待 60 秒。', finished: '本局结束。' }[message.status];
   setLanStatus(`${message.roomId} · ${label} · ${status}`);
   $('roomInfo').textContent = message.seats.map((seat, i) => seat ? `玩家${i + 1} · 普防 ${seat.config.defense} / 蓄力 ${17 - seat.config.defense} · ${seat.connected ? seat.ready ? '已准备' : '未准备' : '断线'}` : `玩家${i + 1} · 空席位`).join('\n');
+  if (message.seats.every(Boolean)) {
+    $('roomInfo').textContent += message.rulesVersion === 'poise' ? '\n已启用起势和破阵'
+      : message.rulesVersion === 'opening' ? '\n兼容 1.8 · 已启用破阵，本局无起势' : '\n兼容旧版 · 本局不启用破阵和起势';
+  }
   refreshLobby();
   resultRestart.disabled = message.seats.some(seat => !seat?.connected) || message.seats[message.playerIndex].rematch;
   resultRestart.textContent = message.seats[message.playerIndex].rematch ? '等待对手同意重赛' : '邀请重赛';
@@ -602,12 +621,21 @@ function undoChoice() {
   render();
 }
 
-function handleMainAction() {
-  if (!canAct()) return;
+function canQuickPlay() {
+  if (online.active || tutorialMode || state.phase !== 'layout' || !canAct()) return false;
+  const [first, second] = state.players[HUMAN].staged;
+  return !!first && first.type === second?.type;
+}
+
+function handleMainAction(quick = false) {
+  if (quick ? !canQuickPlay() : !canAct()) return;
   try {
     if (state.phase === 'gameover') { if (online.active) remoteSession.rematch(); else requestStart(tutorialMode); }
     else if (online.active) remoteSession.dispatch(selectedAction());
-    else { updateView(localSession.dispatch(selectedAction())); autoSave(); }
+    else {
+      updateView(quick ? localSession.quickPlay(draft.stagedIds) : localSession.dispatch(selectedAction()));
+      autoSave();
+    }
   } catch (error) { showNotice(error.message); }
   hideCardPreview();
   render();
@@ -615,7 +643,8 @@ function handleMainAction() {
 function selectedAction() {
   if (state.phase === 'layout') return { type: 'layout', cardIds: [...draft.stagedIds] };
   if (state.phase === 'discard') return { type: 'discard', cardIds: [...draft.discardIds] };
-  return { type: state.phase === 'choose' ? 'play' : 'reveal', slot: state.phase === 'choose' ? draft.playChoice : draft.revealChoice };
+  const slot = state.phase === 'choose' ? draft.playChoice : draft.revealChoice;
+  return { type: state.phase === 'choose' ? 'play' : 'reveal', slot: slot ?? matchingSlot(state, localPlayerIndex()) };
 }
 
 function canAct() {
@@ -624,8 +653,8 @@ function canAct() {
   if (!player || player.submitted || (online.active && state.phase !== 'gameover' && !remoteSession?.playable)) return false;
   if (state.phase === 'gameover') return !online.active || (remoteSession?.connected && remoteSession.room?.status === 'finished' && remoteSession.room.seats.every(s => s?.connected) && !remoteSession.room.seats[localPlayerIndex()].rematch);
   if (state.phase === "layout") return player.staged.every(Boolean);
-  if (state.phase === "reveal") return player.revealChoice !== null;
-  if (state.phase === "choose") return player.playChoice !== null;
+  if (state.phase === "reveal") return player.revealChoice !== null || matchingSlot(state, localPlayerIndex()) !== null;
+  if (state.phase === "choose") return player.playChoice !== null || matchingSlot(state, localPlayerIndex()) !== null;
   if (state.phase === "discard") return draft.discardIds.length === 2;
   return true;
 }
@@ -653,6 +682,16 @@ function renderCard(card, selected, playerIndex) {
   });
   bindPreview(button, card);
   return button;
+}
+
+function displayCombatHint(element, card, owner) {
+  if (!['attack', 'defense', 'charge'].includes(card.type)) return;
+  const active = gameTable.classList.contains('has-opening');
+  const attacker = card.type === 'attack' ? owner : 1 - owner;
+  const text = card.type === 'charge' && canPoise(state.rulesVersion, state.players) ? '遇普攻也 +1'
+    : active ? openingKeyword(card.type, state.players[attacker].charge) : CARD_KEYWORDS[card.type];
+  const label = element.querySelector('.card-keyword');
+  if (label.textContent !== text) label.textContent = text;
 }
 
 function renderSlot(slot, slotIndex, player, playerIndex) {
@@ -696,6 +735,7 @@ function renderSlot(slot, slotIndex, player, playerIndex) {
   const visible = slot && slot.type !== 'back' && (mine || slot.revealed);
   element.disabled = battleEffects.playing || !visible || (!inspectMode && (!mine || !canSelect()));
   if (visible) {
+    displayCombatHint(element, slot, playerIndex);
     bindPreview(element, slot);
     element.addEventListener('click', event => {
       if (inspectMode) showCardPreview(slot, event);
@@ -713,7 +753,7 @@ function updateSlot(zone, card, slotIndex, player, actor) {
   const old = zone.children[slotIndex];
   const last = displayedSlots.get(old);
   const mode = [actor, state.phase, player.submitted, player.revealChoice, player.playChoice,
-    inspectMode, canSelect(), battleEffects.playing].join('/');
+    inspectMode, canSelect(), battleEffects.playing, gameTable.classList.contains('has-opening')].join('/');
   if (last && last.card === card && last.mode === mode) return;
   const button = renderSlot(card, slotIndex, player, actor);
   displayedSlots.set(button, { card, mode });
@@ -761,6 +801,7 @@ function renderPlayer(player, playerIndex) {
   player.hand.forEach((card, i) => {
     const selected = state.phase === 'discard' && state.discardSelection.has(card.id);
     const button = existing.get(card.id) || renderCard(card, selected, playerIndex);
+    displayCombatHint(button, card, playerIndex);
     button.classList.toggle('selected', selected);
     button.setAttribute('aria-pressed', String(selected));
     const full = (state.phase === 'layout' && draft.stagedIds.every(Boolean)) ||
@@ -802,6 +843,8 @@ function showCardPreview(card, event) {
   const type = CARD_TYPES[card.type];
   cardPreview.className = `card-preview${inspectMode ? ' inspection-preview' : ''}`;
   cardPreview.innerHTML = `<div class="preview-heading"><strong>卡牌详情</strong><button class="preview-close" aria-label="关闭卡牌详情" ${inspectMode ? '' : 'hidden'}>关闭</button></div><div class="preview-art card ${type.className}">${cardFaceMarkup(card)}</div><p class="preview-description">${cardDescription(card, state.rulesVersion)}</p>`;
+  const owner = event.currentTarget.closest('#player-2') ? 1 - localPlayerIndex() : localPlayerIndex();
+  displayCombatHint(cardPreview, card, owner);
   cardPreview.querySelector('.preview-close').addEventListener('click', hideCardPreview);
   cardPreview.hidden = false;
   const rect = event.currentTarget.getBoundingClientRect();
@@ -832,6 +875,7 @@ function hideCardPreview() {
 
 function render() {
   if (authoritativeView) composeDraft();
+  if (state.phase !== 'choose' || gameTable.hidden || !settings.forecast) $('forecastDialog').close();
   if (!state.players.length || gameTable.hidden) return;
   if (pendingEffect) {
     setInspect(false);
@@ -847,20 +891,36 @@ function render() {
   roundStatus.textContent = state.phase === 'gameover' && !battleEffects.playing ? '游戏结束' :
     `${tutorialMode ? '引导 · ' : ''}回合 ${position.round}/3 · 交锋 ${position.duel}/4`;
   const localPlayer = state.players[localPlayerIndex()];
+  const opening = !battleEffects.playing && state.phase !== 'gameover' && openingActive(state.rulesVersion, state.lastDuelResult);
+  gameTable.classList.toggle('has-opening', opening);
+  $('openingNotice').hidden = !opening;
+  const openingLabel = state.phase === 'discard' ? '下轮破阵' : '破阵';
+  if ($('openingLabel').textContent !== openingLabel) $('openingLabel').textContent = openingLabel;
+  const quick = canQuickPlay();
+  $('quickPlay').hidden = !quick;
+  const shortcut = !inspectMode && !battleEffects.playing && matchingSlot(state, localPlayerIndex()) !== null;
   const total = ['layout', 'discard'].includes(state.phase) ? 2 : 1;
   const count = state.phase === 'layout' ? localPlayer.staged.filter(Boolean).length :
     state.phase === 'discard' ? draft.discardIds.length :
     Number((state.phase === 'reveal' ? localPlayer.revealChoice : localPlayer.playChoice) !== null);
   const selected = `${count}/${total}`;
+  const reserve = settings.forecast && !inspectMode && !battleEffects.playing &&
+    reserveHint(state, localPlayerIndex(), draft.discardIds, quick);
+  phaseHint.hidden = !!reserve;
+  $('reserveNotice').hidden = !reserve;
+  $('reserveNotice').textContent = reserve || '';
   phaseTitle.textContent = inspectMode ? '查看详情' : phase.title;
   phaseHint.textContent = inspectMode ? '点击卡牌查看效果，返回选牌后可操作。' :
     localPlayer.submitted ? '选择已锁定，等待对手确认。' :
+    quick ? '两张同类。快出将翻开并打出左牌，两张都会消耗。' :
+    shortcut ? (state.phase === 'reveal' ? '两张同类。可直接翻开左牌，也可自选。' : '两张同类。打出明牌可少公开一张，仍可自选。') :
     state.phase === 'layout' && count === 2 ? '两张均已布置。确认后将进入翻牌阶段。' : phase.hint;
   $('selectionStatus').textContent = state.phase === 'gameover' || inspectMode ? '' :
-    localPlayer.submitted ? '已确认' : `已选择 ${selected}`;
+    localPlayer.submitted ? '已确认' : shortcut ? '同类牌' : `已选择 ${selected}`;
   $('tutorialHelp').hidden = !tutorialMode || state.round !== 1 || state.duel > 3;
   document.querySelector('#tutorialHint').textContent = ({ layout: state.duel === 1 ? '先试试进攻和普通防御。最后出哪张，等看到对手翻牌再决定。' : '布置同类牌可以隐藏意图，布置不同牌则有更多应对方式。', reveal:'翻开只是提供线索，不代表最后一定打出它。', choose:'结合对手公开牌选择，确认后两张布置牌都会消耗。' }[state.phase] || '本次结算后，两张布置牌都会消耗。');
   mainAction.textContent = remoteSession?.pending ? '提交中…' : localPlayer?.submitted ? "等待对手" : phase.action;
+  if (shortcut && !remoteSession?.pending) mainAction.textContent = state.phase === 'reveal' ? '翻开左牌' : '打出明牌';
   if (state.phase === 'gameover' && tutorialMode) mainAction.textContent = '重新引导';
   if (online.active && state.phase === 'gameover') mainAction.textContent = resultRestart.textContent;
   if (battleEffects.playing) {
@@ -880,7 +940,7 @@ function render() {
   restart.textContent = online.active && state.phase !== 'gameover' ? '退出并认输' :
     tutorialMode ? '结束引导' : state.phase === 'gameover' ? '结束对局' : '保存并退出';
   renderIntel($('battleIntel'), state, localPlayerIndex(), settings.forecast);
-  mainAction.dataset.progress = battleEffects.playing || inspectMode || localPlayer.submitted ||
+  mainAction.dataset.progress = battleEffects.playing || inspectMode || shortcut || quick || localPlayer.submitted ||
     remoteSession?.pending || state.phase === 'gameover' ? '' : selected;
 
   state.players.forEach(renderPlayer);
@@ -904,9 +964,8 @@ function renderDuelResult() {
   if (!result) { $('combatSummary').textContent = ''; return; }
   duelResultTitle.textContent = result.title;
   duelResultBody.textContent = result.body;
-  const cues = battleCues(result);
   const me = localPlayerIndex();
-  const cueText = cues.length ? cues.map(cue => (cue.player === me ? '我方' : '对手') + ' ' + cue.text).join(' · ') : '双方无伤';
+  const cueText = exchangeText(result, me);
   $('combatSummary').textContent = `我方${cardLabel(result.cards[me])} / 对手${cardLabel(result.cards[1-me])}　${cueText}`;
 }
 
@@ -947,6 +1006,13 @@ document.querySelectorAll('[data-practice]').forEach(button =>
 saveGameButton.addEventListener('click', saveGame);
 loadGameButton.addEventListener('click', () => loadGame(SAVE_KEY));
 $('loadAuto').addEventListener('click', () => loadGame(AUTO_SAVE_KEY));
+function loadPrevious(key) {
+  if (inspectSaves(safeRead).slots[0].status === 'active') {
+    confirmAction('继续旧版进度？', '下次操作将替换本版自动存档。旧版存档和手动存档均会保留。', '继续旧版', () => loadGame(key));
+  } else loadGame(key);
+}
+$('loadPreviousAuto').addEventListener('click', () => loadPrevious(PREVIOUS_AUTO_KEY));
+$('loadPreviousManual').addEventListener('click', () => loadPrevious(PREVIOUS_SAVE_KEY));
 createLanRoom.addEventListener('click', () => enterRoom('create'));
 joinLanRoom.addEventListener('click', () => enterRoom('join'));
 $('resumeLan').addEventListener('click', () => enterRoom('resume'));
@@ -954,9 +1020,10 @@ $('readyLan').addEventListener('click', () => {
   try { remoteSession?.ready(getConfig(HUMAN)); } catch (error) { setLanStatus(error.message); }
 });
 $('leaveLan').addEventListener('click', () => exitSession(true));
-mainAction.addEventListener('click', handleMainAction);
+mainAction.addEventListener('click', () => handleMainAction());
+$('quickPlay').addEventListener('click', () => handleMainAction(true));
 restart.addEventListener('click', () => exitSession());
-resultRestart.addEventListener('click', handleMainAction);
+resultRestart.addEventListener('click', () => handleMainAction());
 $('continueGame').addEventListener('click', resumeGame);
 $('menuContinue').addEventListener('click', resumeGame);
 $('inspectHand').addEventListener('click', () => { setInspect(!inspectMode); render(); });
@@ -964,9 +1031,18 @@ $('sortHand').addEventListener('click', () => { sortedHand = !sortedHand; hideCa
 $('undoDraft').addEventListener('click', undoChoice);
 $('skipCombat').addEventListener('click', () => battleEffects.clear());
 $('startTutorial').addEventListener('click', () => requestStart(true));
+function inspectAlternatives() {
+  if (gameTable.hidden || state.phase !== 'choose' || battleEffects.playing || !settings.forecast) return;
+  hideCardPreview();
+  showForecast($('forecastDialog'), state, localPlayerIndex());
+}
+$('battleIntel').addEventListener('click', event => {
+  if (event.target.closest('.forecast-open')) inspectAlternatives();
+});
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||
-    $('confirmDialog').open || !resultModal.hidden || event.target.matches('input, select, textarea, [contenteditable]')) return;
+    $('confirmDialog').open || $('forecastDialog').open || !resultModal.hidden || event.target.matches('input, select, textarea, [contenteditable]')) return;
+  if (event.code === 'KeyF' && !event.repeat) { inspectAlternatives(); return; }
   if (event.key === 'Escape') {
     if (!cardPreview.hidden) hideCardPreview();
     else if (inspectMode && !gameTable.hidden) { setInspect(false); render(); }
@@ -982,7 +1058,7 @@ document.addEventListener('keydown', event => {
   if (event.repeat || !canSelect()) return;
   if (key >= 0 && event.target.matches('button:not(.card,.slot,#mainAction)')) event.target.blur();
   if (event.key === 'Backspace') undoChoice();
-  else if (event.key === ' ') handleMainAction();
+  else if (event.key === ' ') handleMainAction(event.shiftKey);
   else if (['layout', 'discard'].includes(state.phase)) handleCardClick(localPlayerIndex(), key);
   else if (key < 2) handleSlotClick(localPlayerIndex(), key);
 });
@@ -1026,7 +1102,13 @@ resultModal.addEventListener('keydown',event=>{
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   }
 });
-setupPractice();
+const practice = setupPractice();
+$('menuVersion').textContent = version;
+$('tryPoise').addEventListener('click', () => {
+  practicePage = 'drill';
+  showDetail('practice');
+  practice.selectScenario('poise');
+});
 review=setupReview({getView:()=>authoritativeView,getOptions:replayOptions,library:replayLibrary,effects:effectOptions});
 const desktopHost=document.querySelector('#desktopHost');desktopHost.hidden=!window.duelDesktop;
 desktopHost.addEventListener('click',async()=>{try{const hosted=await window.duelDesktop.startServer();lanServerUrl.value=hosted.url;showNotice(`本机服务已启动。好友打开 ${hosted.addresses.join(' 或 ')}。`);}catch(error){showNotice(error.message);}});

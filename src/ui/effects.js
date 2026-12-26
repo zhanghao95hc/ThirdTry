@@ -31,7 +31,7 @@ export function createBattleEffects({ root, summary, boardFor, face, motion, spe
     if (!motion() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       playSound(cues[0]?.sound || 'resolve', sound()); return;
     }
-    rate = speed();
+    rate = speed() * scene.duration / scene.playbackMs;
     playing = true; onChange(); root.dataset.scene = scene.variant;
     root.innerHTML = '<div class="fx-heading"><span class="fx-scene-title"></span><span class="fx-caption">双方亮牌</span></div><div class="fx-stage"></div><div class="fx-outcome"></div><div class="fx-time"><i></i></div>';
     root.querySelector('.fx-scene-title').textContent = scene.title; root.hidden = false;
@@ -48,6 +48,11 @@ export function createBattleEffects({ root, summary, boardFor, face, motion, spe
       const name = document.createElement('span'); name.className = 'fx-player-name'; name.textContent = player.name;
       const card = document.createElement('div'), art = face(result.cards[index]);
       card.className = `fx-card card ${art.className}`; card.innerHTML = art.markup;
+      if (scene.variant === 'opening') {
+        card.querySelector('.card-keyword').textContent = index === scene.actions[0].actor ? '破阵 1 点' : '受伤 1 点';
+      } else if (scene.variant === 'poise') {
+        card.querySelector('.card-keyword').textContent = index === scene.actions[0].actor ? '命中 1 点' : '起势 +1 蓄力';
+      }
       seat.append(name, card); stage.append(seat); seats[index] = seat; cards[index] = card;
       animate(card, [{ opacity: 0, transform: `translateX(${-direction(index)*45}px) rotateY(75deg) scale(.75)` },
         { opacity: 1, transform: 'scale(1.04)', offset: .8 }, { opacity: 1, transform: 'scale(1)' }], 500);
@@ -162,7 +167,7 @@ export function createBattleEffects({ root, summary, boardFor, face, motion, spe
           }
         }
       });
-      playSound(scene.actions.length ? 'windup' : 'charge', sound());
+      playSound(scene.variant === 'standoff' ? 'block' : scene.actions.length ? 'windup' : 'charge', sound());
     }, 520);
     later(() => {
       caption(scene.actions.length ? '交锋中' : '双方行动');
@@ -170,7 +175,8 @@ export function createBattleEffects({ root, summary, boardFor, face, motion, spe
       scene.actions.forEach(action => attack(action, clash ? center : x(action.target)));
       later(() => {
         const contactText = { clash: '钢刃碰撞 · 火花飞溅', block: '盾面接招 · 攻击被挡',
-          pierce: '盾牌破裂 · 攻击贯穿', chip: '盾面擦过 · 少量伤害', interrupt: '命中 · 聚能溃散', reflect: '镜面接招 · 伤害折返' }[scene.variant];
+          pierce: '盾牌破裂 · 攻击贯穿', chip: '盾面擦过 · 少量伤害', opening: '破阵 · 普防仍受 1 点伤害',
+          poise: '受击起势 · 生命 −1，蓄力 +1', interrupt: '命中 · 聚能溃散', reflect: '镜面接招 · 伤害折返' }[scene.variant];
         if (contactText) later(() => caption(contactText), 90);
         if (clash) {
           sparks(center, false, true); cloud(center); shake();
@@ -195,9 +201,20 @@ export function createBattleEffects({ root, summary, boardFor, face, motion, spe
             const pierced = action.kind === 'pierce';
             sparks(position, false, pierced); slash(position, false, d > 0); cloud(position,false,pierced ? 1.2 : .8);
             recoil(target, pierced);
+            if (scene.variant === 'poise') {
+              // Keep the golden pulse visible after the red hit flash.
+              const pulse = sprite('energy', position, 'fx-charge-flame');
+              animate(pulse, [{ opacity: 0, transform: pose(0, 16, -10, .35) },
+                { opacity: 1, transform: pose(0, -6, 8, 1.14), offset: .4 },
+                { opacity: 0, transform: pose(0, -26, 24, 1.32) }], 780, 110);
+            }
             if (pierced) {
               breakShield(target); debris(position); shake();
               animate(guard, [{ opacity: 1 }, { opacity: 0 }], 100);
+            } else if (action.kind === 'opening') {
+              // The shield still holds back excess charge. Never shatter it.
+              animate(guard, [{ transform: pose() }, { transform: pose(-d*12,5,-d*17,.94),
+                filter: 'brightness(2) sepia(.6)', offset: .25 }, { transform: pose() }], 540);
             }
             playSound(pierced ? 'pierce' : 'damage', sound());
           }

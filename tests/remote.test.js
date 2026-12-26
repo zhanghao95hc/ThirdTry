@@ -23,8 +23,10 @@ test('remote adapter confirms submissions, resumes after manual reconnect, rejec
   const address=await service.listen(0,'127.0.0.1'),url=`ws://127.0.0.1:${address.port}`;
   const a=client(url),b=client(url);t.after(async()=>{a.session.dispose();b.session.dispose();await service.close();});
   const created=a.next('room');await a.session.create({defense:10});const room=await created;
+  assert.equal(room.rulesVersion,'poise');
   const joined=b.next('room');await b.session.join(room.roomId,{defense:9});await joined;
   const va=a.next('view'),vb=b.next('view');a.session.ready();b.session.ready();await Promise.all([va,vb]);
+  assert.equal(a.session.view.rulesVersion,'poise');assert.equal(b.session.view.rulesVersion,'poise');
   const confirmed=a.next('view',v=>v.players[0].submitted);
   a.session.dispatch({type:'layout',cardIds:a.session.view.players[0].hand.slice(0,2).map(c=>c.id)});
   assert.ok(a.session.pending);assert.equal(a.session.playable,false);await confirmed;assert.equal(a.session.pending,null);

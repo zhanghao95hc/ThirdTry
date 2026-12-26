@@ -112,7 +112,7 @@ test('public metrics separate safe charge accumulation from unchanged state', ()
 });
 
 test('each tactical challenge is winnable; wrong choices fail and invalid actions cannot mutate it', () => {
-  const solutions={interrupt:['attack'],reflect:['charge'],comeback:['charge','attack','reflect']};
+  const solutions={poise:['charge','attack'],opening:['defense','attack'],interrupt:['attack'],reflect:['charge'],comeback:['charge','attack','reflect']};
   for(const scenario of TACTICAL_SCENARIOS) {
     let s=startPractice(scenario.id);
     const initial=JSON.stringify(s);assert.throws(()=>playPractice(s,'absoluteAttack'));assert.equal(JSON.stringify(s),initial);

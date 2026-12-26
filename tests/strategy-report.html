@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对局对照 · 双人卡牌对决 1.9.0</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: dark; --base: #0a1119; --line: #293744; --ink: #f0f2ee; --muted: #abbaC9; --new: #76dcd0; --old: #edc786; --panel: #111e2a }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 5% 0%, #182b39, transparent 58%),var(--base); color: var(--ink); font: 15px/1.6 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif; font-variant-numeric: tabular-nums }
+  main { width: min(1320px,94%); margin: auto; padding-block: 38px }
+  header, .toolbar, .legend, .metrics, .tools, .identity, .lead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+  header { justify-content: space-between; margin-bottom: 26px }
+  .identity { color: var(--old); font-size: 14px; font-weight: bold; letter-spacing: 2px }
+  .identity svg { width: 27px; height: 27px }
+  h1, h2, p { margin: 0 }
+  h1, h2 { font-family: 'Songti SC',SimSun,serif; letter-spacing: .04em }
+  h1 { font-size: clamp(26px,3.5vw,40px); margin-top: 8px }
+  h2 { font-size: 22px }
+  .lead { gap: 32px; color: var(--muted); font-size: 13px }
+  .lead strong { display: block; font-size: 29px; color: var(--ink); line-height: 1.25; font-weight: 560 }
+  select, button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #475563; background: #101d28; border-radius: 5px }
+  :focus-visible { outline: 2px solid var(--old); outline-offset: 3px }
+  select { padding: 7px 30px 7px 10px; font-weight: 600; min-height: 42px; min-width: 184px }
+  label { display: grid; grid-template-columns: auto auto; align-items: center; gap: 10px }
+  .toolbar { border-block: 1px solid #41505e; padding-block: 17px; justify-content: space-between }
+  .tools { gap: 20px; color: #e1e8ed }
+  .legend, .note, footer, aside small, .head, .explain { color: var(--muted); font-size: 13px }
+  .legend { gap: 18px }
+  .old { color: var(--old) }
+  .new { color: var(--new) }
+  .legend span::before, .dot { display: inline-block; content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--base); border: 2px solid currentColor }
+  .legend span::before { margin-right: 6px }
+  .new.dot, .legend .new::before { background: currentColor }
+  .note { padding: 14px 0; min-height: 56px }
+  .note b { color: var(--ink); margin-right: .8em }
+  .board { display: grid; grid-template-columns: minmax(0,1fr) 357px; grid-template-rows: auto repeat(var(--count), auto) 1fr; column-gap: 26px; align-items: start }
+  .row { --match: 132px; display: grid; grid-template-columns: var(--match) minmax(80px,1fr) 74px 74px 76px 126px; align-items: center; text-align: end; gap: 6px; grid-column: 1; padding: 10px 12px }
+  .head { position: sticky; top: 0; z-index: 2; background: #172532; font-size: 12px; border-bottom: 1px solid #445565; min-height: 48px }
+  .match { text-align: left; line-height: 1.5 }
+  .match small, .head small { display: block; font-size: 11px; color: var(--muted); font-weight: 400 }
+  button.row { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 14px; min-height: 48px; width: 100% }
+  button.row:hover { background: #1e2e3a }
+  button.row:focus-visible { outline-offset: -2px }
+  button.row[aria-pressed=true] { background: #17333c; box-shadow: inset 3px 0 var(--new) }
+  button.row[aria-pressed=true] .match { color: var(--new) }
+  .range { display: flex; align-items: center; justify-content: space-between; font-size: 11px }
+  .track { margin-inline: 6px; position: relative; height: 2px; background: #3e4c59 }
+  .track::before { content: ''; position: absolute; left: 50%; top: -7px; height: 16px; border-left: 1px solid #5d6c79 }
+  .bridge { position: absolute; background: #c5d6d6; height: 2px; top: 0 }
+  .dot { position: absolute; transform: translate(-50%, -50%); top: -1px }
+  .dot.new { top: 3px }
+  .ci { font-size: 12px; color: var(--muted) }
+  .ci.away { color: var(--ink) }
+  aside { grid-column: 2; grid-row: 1/-1; background: var(--panel); padding: 18px 20px; border: 1px solid #344550; border-top: 3px solid #72c7bc; border-radius: 5px; position: sticky; top: 8px }
+  aside h2 { margin-bottom: 2px; font-size: 20px }
+  .metrics { justify-content: space-between; gap: 8px; padding-block: 12px; margin-top: 12px; border-block: 1px solid #364859 }
+  .metrics b { font-size: 20px; line-height: 1.25 }
+  .metrics span { display: grid; gap: 3px }
+  .metrics small { font-size: 12px }
+  .explain { margin-top: 8px }
+  .explain strong { color: var(--ink) }
+  table { width: 100%; font-size: 13px; border-collapse: collapse; margin-top: 12px }
+  th, td { text-align: right; border-top: 1px solid var(--line); padding: 4px 0 }
+  th { color: var(--muted); font-weight: 450 }
+  th:first-child { text-align: left }
+  td { padding-left: 8px }
+  th small { font-size: 11px }
+  .loading { color: var(--old); padding: 18px 0 }
+  footer { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line) }
+  footer p + p { margin-top: 6px }
+  @media (max-width: 1240px) {
+    .board { grid-template-columns: minmax(0,1fr) 315px; column-gap: 14px }
+    .row { --match: 101px; grid-template-columns: var(--match) minmax(58px,1fr) 60px 60px 62px 112px; padding: 10px 8px }
+    .head, .ci { font-size: 11px }
+    aside { padding: 14px }
+  }
+  @media (max-width: 940px) {
+    main { padding-block: 18px }
+    .board { display: block }
+    .lead { gap: 16px }
+    .lead strong { font-size: 22px }
+    header { margin-bottom: 18px }
+    .tools { gap: 12px }
+    aside { position: static; margin: 0 0 5px; border-top-width: 1px }
+    aside table { font-size: 14px }
+  }
+  @media (max-width: 615px) {
+    body { font-size: 14px }
+    .toolbar { gap: 10px; padding-block: 12px }
+    .tools { display: grid; gap: 8px; width: 100% }
+    label { grid-template-columns: 32px 1fr }
+    select { min-width: 0; width: 100% }
+    header { gap: 14px }
+    .lead { justify-content: space-between; width: 100%; font-size: 12px }
+    .lead strong { font-size: 21px }
+    .row { grid-template-columns: minmax(70px,1fr) 57px 57px 60px; gap: 4px; padding-inline: 8px }
+    .head, button.row { font-size: 12px }
+    .track, .range, .ci { display: none }
+    .metrics b { font-size: 18px }
+    aside table { font-size: 12px }
+    aside { padding: 12px }
+    .metrics { gap: 4px }
+    .note { padding-block: 10px }
+  }
+  @media print {
+    body { print-color-adjust: exact }
+    .board { display: block }
+    .row, aside, .head { position: static; break-inside: avoid }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="identity">
+        <svg viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true">
+          <path d="M7 25 2 6l14-4 1.5 6M11 29V8h17v21z"/><path d="m19.5 13 4 5-4 5-4-5z" fill="currentColor"/>
+        </svg>
+        双人卡牌对决 · 1.9.0
+      </div>
+      <h1>构筑与交锋节奏</h1>
+    </div>
+    <div class="lead">
+      <span><strong id="games"></strong>模拟对局</span>
+      <span><strong id="seeds"></strong>配对种子组</span>
+      <span><strong id="count"></strong>组对照</span>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="tools">
+      <label>对照<select id="suite" aria-label="选择实验组"></select></label>
+      <label>指标<select id="metric" aria-label="选择比较指标"></select></label>
+    </div>
+    <div class="legend"><span class="old" id="old"></span><span class="new" id="now"></span></div>
+  </div>
+  <div id="note" class="note" aria-live="polite"></div>
+  <div class="board" id="board"></div>
+  <noscript><p class="loading">请启用 JavaScript 后打开本地报告。数据也保存在同目录的 JSON 文件里。</p></noscript>
+  <footer>
+    <p>每行数字表示 A 与 B 的普通防御张数，其余可调牌为蓄力。默认双方均为困难均衡型。每组种子各自控制洗牌、A 和 B 的决策。先换座，再以相同的随机起点比较两种方案。各行使用不同的种子。</p>
+    <p>差值按右侧方案减左侧方案计算。比率之差用百分点表示，局均次数直接相减。区间是以种子组为单位估计的近似 95% 配对区间，未校正多重比较。没有估计区间的指标显示短横线。点的颜色仅区分方案。</p>
+    <p>模拟用于比较指定策略，不能代表真人胜率或实际用时。点选对阵可查胜平负、连续停滞和资源消耗。同目录保留八组原始汇总数据，可离线查看。</p>
+  </footer>
+</main>
+<script type="application/json" id="results">/*EXPERIMENTS*/</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {games,matchups,data} = JSON.parse($('results').textContent);
+const suites = {
+  focus: ['核心构筑', '比较三个预设、两个极端和同牌组对战。'],
+  sweep: ['全部构筑对 10 防', 'B 固定使用 10 防均衡牌组。'],
+  guard: ['全部构筑对 14 防', 'B 固定使用 14 防稳守牌组。'],
+  styles: ['不同对手风格', 'B 用 10 防和指定风格。A 为均衡型。'],
+  levels: ['难度与教学', '对阵下方标明 A 和 B 的难度。'],
+  scripts: ['固定出牌套路', 'B 按固定优先级布置和出牌，随机翻开一张。'],
+  rule: ['单独改变结算', '双方都使用 1.8 的决策策略，按各自的规则预测结算。'],
+  duel: ['单独更换 A 的 AI', '两组都使用 1.9 的规则和同样的构筑，B 始终用 1.8 的策略。']
+};
+const metrics = {
+  score: ['A 胜分率','胜 1 分，平 0.5 分，负 0 分，除以总局数。'],
+  drawRate: ['平局率','包括回合结束时同血和同时倒下且最终生命相同。'],
+  dry4Rate: ['连续 4 次无伤','一局内至少一次连续四次双方都没掉血。'],
+  flat3Rate: ['连续 3 次无变化','一局内至少一次连续三次双方生命和蓄力都没变。'],
+  gapChanges: ['生命差改变','双方生命差改变的交锋占比。等量互伤不算。'],
+  unchanged: ['生命和蓄力不变','生命和蓄力都不变的交锋占比，布置牌仍会消耗。'],
+  noDamage: ['无伤交锋','双方都不掉血的交锋占比，可能包括蓄力。'],
+  ko: ['击倒结算','至少一人生命降至零或以下的对局占比。'],
+  burn: ['特殊牌未打出','布置的绝攻、绝防、反弹中没有打出的比例，排除回合间弃牌。'],
+  heavy: ['三层及以上进攻','双方所有进攻中，带至少三层蓄力的比例。'],
+  forced: ['只布置了防守牌','按双方布置次数计，两张均为普防、绝防或反弹。'],
+  poise: ['A 受击起势次数','A 每局通过受击起势获得第一层蓄力的平均次数。',true],
+  powered: ['A 带蓄力进攻次数','A 每局打出至少一层蓄力攻击的平均次数。',true],
+  double: ['A 双攻布置次数','A 每局把两张进攻牌同时布置的平均次数。',true]
+};
+const names = {easy:'简单', normal:'普通', hard:'困难', aggressive:'强攻', patient:'蓄势', trickster:'诡诈',
+  rush:'连续进攻',build:'蓄后即攻',counter:'等待破阵',guard:'防守优先'};
+const fmt = n => n.toLocaleString('zh-CN');
+const decimal = (x,d=2) => (x+1e-9).toFixed(d);
+const pct = x => decimal(100*x)+'%';
+const signed = (n,d=2) => (n < 0 ? '−' : n > 0 ? '+' : '') + decimal(Math.abs(n),d);
+const span = pair => pair.map(x=>signed(100*x,1)).join(' 至 ');
+const summary = m => m.script ? names[m.script] : m.styleB ? '对'+names[m.styleB]+'型' :
+    m.difficultyA ? names[m.difficultyA]+' / '+names[m.difficultyB] : '';
+const pair = m => m.defenseA+' 防 · '+m.defenseB+' 防';
+const board = $('board');
+const detail = document.createElement('aside');
+detail.id = 'detail';
+detail.setAttribute('aria-live','polite');
+const select = (id, options) => Object.entries(options).forEach(([key,[name]])=>{
+  $(id).add(new Option(name + (id === 'suite' ? '  (' + data[key].length + ')' : ''),key));
+});
+$('games').textContent = fmt(games);
+$('seeds').textContent = fmt(games/4);
+$('count').textContent = matchups;
+select('suite',suites);
+select('metric',metrics);
+let current = 0;
+function renderDetail(item) {
+  const {a,b,matchup,offset,intervals} = item;
+  const key = $('metric').value;
+  const [title,,average] = metrics[key];
+  const f = average ? x=>decimal(x) : pct;
+  const change = (b.metrics[key] - a.metrics[key]) * (average ? 1 : 100);
+  const unit = average ? '次' : '百分点';
+  const interval = intervals[key];
+  const metric = (label,value,color='') => '<span><small>'+label+'</small><b class="'+color+'">'+value+'</b></span>';
+  function line(label,fn) {
+    return '<tr><th scope="row">'+label+'</th><td>'+fn(a)+'</td><td>'+fn(b)+'</td></tr>';
+  }
+  const perGame = (label,field) => line(label, s=>(s.sides[0][field]/s.games).toFixed(2));
+  const headings = title => '<tr><th scope="col">'+title+'</th><th class="old" scope="col">对照</th><th class="new" scope="col">调整后</th></tr>';
+  detail.innerHTML = '<h2>'+pair(matchup)+'</h2><small>'+ (summary(matchup) ? summary(matchup)+' · ' : '')+
+    '每组 '+fmt(a.games)+' 局 · 换座配对</small>'+
+    '<div class="metrics">'+metric(title,f(a.metrics[key]),'old')+metric('调整后',f(b.metrics[key]),'new')+metric('差值 · '+unit,signed(change))+'</div>'+
+    '<p class="explain">'+(interval ? '差值的 95% 区间为 <strong>'+span(interval)+'</strong> 个百分点。'+
+      (interval[0]<=0 && interval[1]>=0 ? '区间含零。':'') : '这项仅作描述，未估计区间。')+'</p>'+
+    '<table>'+headings('整局表现')+
+    line('A 胜局',s=>fmt(s.wins))+line('平局',s=>fmt(s.draws))+line('A 负局',s=>fmt(s.losses))+
+    line('A 胜分率',s=>pct(s.metrics.score))+
+    line('连续 4 次无伤',s=>pct(s.metrics.dry4Rate))+
+    line('连续 3 次无变化',s=>pct(s.metrics.flat3Rate))+
+    line('生命差改变',s=>pct(s.metrics.gapChanges))+
+    line('局均交锋',s=>(s.duels/s.games).toFixed(2))+
+    line('局均总伤害',s=>(s.damage/s.games).toFixed(2))+
+    line('局均破阵命中',s=>(s.hits/s.games).toFixed(2))+
+    '</table><table>'+headings('A 每局用牌')+
+    perGame('尝试蓄力','attempts')+perGame('成功蓄力','gains')+perGame('其中受击起势','poise')+
+    perGame('进攻','attacks')+perGame('其中带蓄力','powered')+perGame('其中至少三层','at3')+
+    perGame('双攻布置','pairedAttacks')+perGame('反弹命中','returned')+'</table>'+
+    '<p class="explain">种子组编号 '+(offset+1)+'–'+(offset+a.games/2)+'</p>';
+}
+function activate(button,index) {
+  current = index;
+  for (const b of board.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b === button));
+  renderDetail(data[$('suite').value][current]);
+  button.after(detail);
+}
+function render() {
+  const suite = $('suite').value, key = $('metric').value, rows = data[suite];
+  const [title,description,average] = metrics[key];
+  const labels = suite === 'rule' ? ['1.8 规则','1.9 规则'] : suite === 'duel' ? ['双方旧 AI','A 换新 AI'] :
+    suite === 'scripts' ? ['1.8 对脚本','1.9 对脚本'] : ['1.8.0','1.9.0'];
+  $('old').textContent = labels[0];
+  $('now').textContent = labels[1];
+  $('note').innerHTML = '<b>每组 '+fmt(rows[0].a.games)+' 局</b>'+suites[suite][1]+' '+description;
+  const top = Math.max(...rows.flatMap(r=>[r.a.metrics[key],r.b.metrics[key]]));
+  const ceiling = key==='score' ? 1 : average ? Math.max(1,Math.ceil(top*2)/2) : Math.max(.1, Math.ceil(top*10)/10);
+  const scale = x=>average ? String(x) : Math.round(x*100)+'%';
+  const format = x=>average ? decimal(x) : pct(x);
+  const head = document.createElement('div');
+  head.className = 'row head';
+  head.innerHTML = '<span class="match">A 防 · B 防<small>点选看详情</small></span>'+
+    '<span class="range"><span>0</span><span>'+scale(ceiling/2)+'</span><span>'+scale(ceiling)+'</span></span>'+
+    '<span class="old">对照</span><span class="new">调整后</span><span>差值<small>'+(average?'次':'百分点')+
+    '</small></span><span class="ci">差值 95% 区间</span>';
+  board.replaceChildren(head);
+  board.style.setProperty('--count',rows.length);
+  const buttons = rows.map((item,i)=>{
+    const {a,b,matchup,intervals} = item;
+    const before=a.metrics[key],after=b.metrics[key],lo=before/ceiling*100,hi=after/ceiling*100;
+    const interval=intervals[key], location=pair(matchup);
+    const button=document.createElement('button');
+    button.className='row';
+    button.setAttribute('aria-controls','detail');
+    button.setAttribute('aria-label',location+' '+summary(matchup)+' '+title+' '+labels[0]+' '+format(before)+' '+labels[1]+' '+format(after));
+    button.innerHTML='<span class="match"><b>'+matchup.defenseA+' · '+matchup.defenseB+'</b><small>'+summary(matchup)+'</small></span>'+
+      '<span class="track" aria-hidden="true"><i class="bridge" style="left:'+Math.min(lo,hi)+'%;width:'+Math.abs(lo-hi)+'%"></i>'+
+      '<i class="dot old" style="left:'+lo+'%"></i><i class="dot new" style="left:'+hi+'%"></i></span>'+
+      '<span class="old">'+format(before)+'</span><strong class="new">'+format(after)+'</strong>'+
+      '<span>'+signed((after-before)*(average?1:100))+'</span>'+
+      '<span class="ci '+(interval && interval[0]*interval[1]>0?'away':'')+'">'+(interval?span(interval):'—')+'</span>';
+    button.addEventListener('click',()=>{
+      activate(button,i);
+      const rect=button.getBoundingClientRect();
+      if(rect.top<head.offsetHeight || rect.bottom>innerHeight) button.scrollIntoView({block:'center'});
+    });
+    board.append(button);
+    return button;
+  });
+  activate(buttons[current],current);
+}
+$('suite').addEventListener('change',()=>{current=0;render()});
+$('metric').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>

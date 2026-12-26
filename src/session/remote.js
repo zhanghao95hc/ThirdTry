@@ -1,5 +1,8 @@
-import { phaseKey, newId } from '../core/game.js';
+import { DEFAULT_RULESET, phaseKey, newId } from '../core/game.js';
 const TOKEN_KEY = 'duel-card-battle-room';
+// 1.8 hosts recognize only the literal "opening" and otherwise fall back to
+// 1.7. Advertise the newer capability separately so those hosts keep 1.8.
+const protocol = { rulesVersion: 'opening', latestRulesVersion: DEFAULT_RULESET };
 
 export class RemoteSession {
   constructor(url, callbacks = {}) {
@@ -50,8 +53,8 @@ export class RemoteSession {
     if (!this.connected || this.disposed) throw new Error('服务器未连接。');
     this.socket.send(JSON.stringify(message));
   }
-  async create(config) { await this.connect(); this.send({ type: 'createRoom', config }); }
-  async join(roomId, config) { await this.connect(); this.send({ type: 'joinRoom', roomId, config }); }
+  async create(config) { await this.connect(); this.send({ type: 'createRoom', ...protocol, config }); }
+  async join(roomId, config) { await this.connect(); this.send({ type: 'joinRoom', ...protocol, roomId, config }); }
   async resumeSaved() {
     if (this.room && this.connected && this.attached) {
       this.status('当前席位已经连接。'); return true;
@@ -60,7 +63,7 @@ export class RemoteSession {
     let stored = this.room; try { stored ||= JSON.parse(sessionStorage.getItem(TOKEN_KEY)); } catch { /* Try the in-memory seat. */ }
     if (!stored || stored.url !== this.url || !stored.roomId || !stored.token) return false;
     this.room = stored; await this.connect(); this.resuming = true;
-    this.send({ type: 'resume', roomId: stored.roomId, token: stored.token }); return true;
+    this.send({ type: 'resume', ...protocol, roomId: stored.roomId, token: stored.token }); return true;
   }
   ready(config) { this.send({ type: 'ready', config }); }
   rematch() { this.send({ type: 'rematch' }); }

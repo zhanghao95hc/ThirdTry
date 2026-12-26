@@ -1,0 +1,516 @@
+{
+  "kind": "duel-card-battle-public-replay",
+  "version": 1,
+  "replay": {
+    "id": "6590372b-cf9b-415e-8612-3080aa002337",
+    "mode": "local",
+    "difficulty": "normal",
+    "rulesVersion": "poise",
+    "aiStyle": "balanced",
+    "configs": [
+      {
+        "defense": 5
+      },
+      {
+        "defense": 9
+      }
+    ],
+    "names": [
+      "玩家",
+      "AI · 均衡型"
+    ],
+    "updatedAt": "2026-12-26T13:55:03.375Z",
+    "outcome": {
+      "winnerIndex": 0,
+      "reason": "rounds",
+      "finalHp": [
+        3,
+        2
+      ]
+    },
+    "history": [
+      {
+        "round": 1,
+        "duel": 1,
+        "title": "第 1 回合 · 第 1 对局",
+        "body": "玩家打出普通防御，AI · 均衡型打出绝对进攻。 AI · 均衡型进攻命中，造成 1 点伤害。玩家当前 HP 9。",
+        "cards": [
+          {
+            "type": "defense"
+          },
+          {
+            "type": "absoluteAttack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0
+          }
+        ],
+        "hp": [
+          9,
+          10
+        ],
+        "charge": [
+          0,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "defense"
+          },
+          {
+            "type": "reflect"
+          }
+        ]
+      },
+      {
+        "round": 1,
+        "duel": 2,
+        "title": "第 1 回合 · 第 2 对局",
+        "body": "玩家打出绝对进攻，AI · 均衡型打出普通防御。 玩家进攻命中，造成 1 点伤害。AI · 均衡型当前 HP 9。",
+        "cards": [
+          {
+            "type": "absoluteAttack"
+          },
+          {
+            "type": "defense"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 0,
+            "amount": 1,
+            "target": 1
+          }
+        ],
+        "hp": [
+          9,
+          9
+        ],
+        "charge": [
+          0,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "defense"
+          }
+        ]
+      },
+      {
+        "round": 1,
+        "duel": 3,
+        "title": "第 1 回合 · 第 3 对局",
+        "body": "玩家打出进攻，AI · 均衡型打出进攻。 玩家进攻命中，造成 1 点伤害。AI · 均衡型当前 HP 8。 AI · 均衡型进攻命中，造成 1 点伤害。玩家当前 HP 8。",
+        "cards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "attack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 0,
+            "amount": 1,
+            "target": 1
+          },
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0
+          }
+        ],
+        "hp": [
+          8,
+          8
+        ],
+        "charge": [
+          0,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "attack"
+          }
+        ]
+      },
+      {
+        "round": 1,
+        "duel": 4,
+        "title": "第 1 回合 · 第 4 对局",
+        "body": "玩家打出蓄力，AI · 均衡型打出进攻。 AI · 均衡型进攻命中，造成 1 点伤害。玩家当前 HP 7。 双方原本都没有蓄力，玩家受击起势，蓄力 +1。",
+        "cards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "attack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0
+          },
+          {
+            "type": "charge",
+            "actor": 0,
+            "amount": 1,
+            "poise": true
+          }
+        ],
+        "hp": [
+          7,
+          8
+        ],
+        "charge": [
+          1,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "defense"
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "duel": 1,
+        "title": "第 2 回合 · 第 1 对局",
+        "body": "玩家打出蓄力，AI · 均衡型打出进攻。 AI · 均衡型进攻命中，造成 1 点伤害。玩家当前 HP 6。 玩家蓄力撞上进攻，本次蓄力无效。",
+        "cards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "attack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0
+          },
+          {
+            "type": "chargeFailed",
+            "actor": 0,
+            "amount": 0
+          }
+        ],
+        "hp": [
+          6,
+          8
+        ],
+        "charge": [
+          1,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "charge"
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "duel": 2,
+        "title": "第 2 回合 · 第 2 对局",
+        "body": "玩家打出蓄力，AI · 均衡型打出普通防御。 玩家蓄力成功，当前蓄力 2。 双方无伤，下次交锋可破阵。",
+        "cards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "defense"
+          }
+        ],
+        "events": [
+          {
+            "type": "charge",
+            "actor": 0,
+            "amount": 1
+          }
+        ],
+        "hp": [
+          6,
+          8
+        ],
+        "charge": [
+          2,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "defense"
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "duel": 3,
+        "title": "第 2 回合 · 第 3 对局",
+        "body": "玩家打出蓄力，AI · 均衡型打出绝对防御。 玩家蓄力成功，当前蓄力 3。 双方无伤，下次交锋可破阵。",
+        "cards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "absolute"
+          }
+        ],
+        "events": [
+          {
+            "type": "charge",
+            "actor": 0,
+            "amount": 1
+          }
+        ],
+        "hp": [
+          6,
+          8
+        ],
+        "charge": [
+          3,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "defense"
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "duel": 4,
+        "title": "第 2 回合 · 第 4 对局",
+        "body": "玩家打出普通防御，AI · 均衡型打出普通防御。 双方无伤，下次交锋可破阵。",
+        "cards": [
+          {
+            "type": "defense"
+          },
+          {
+            "type": "defense"
+          }
+        ],
+        "events": [],
+        "hp": [
+          6,
+          8
+        ],
+        "charge": [
+          3,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "defense"
+          },
+          {
+            "type": "defense"
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "duel": 1,
+        "title": "第 3 回合 · 第 1 对局",
+        "body": "玩家打出普通防御，AI · 均衡型打出进攻。 AI · 均衡型破阵，普通防御未能完全挡住进攻。玩家失去 1 点生命。",
+        "cards": [
+          {
+            "type": "defense"
+          },
+          {
+            "type": "attack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0,
+            "opening": true
+          }
+        ],
+        "hp": [
+          5,
+          8
+        ],
+        "charge": [
+          3,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "defense"
+          },
+          {
+            "type": "reflect"
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "duel": 2,
+        "title": "第 3 回合 · 第 2 对局",
+        "body": "玩家打出进攻，AI · 均衡型打出蓄力。 玩家进攻命中，造成 4 点伤害。AI · 均衡型当前 HP 4。 AI · 均衡型蓄力撞上进攻，本次蓄力无效。",
+        "cards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "charge"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 0,
+            "amount": 4,
+            "target": 1
+          },
+          {
+            "type": "chargeFailed",
+            "actor": 1,
+            "amount": 0
+          }
+        ],
+        "hp": [
+          5,
+          4
+        ],
+        "charge": [
+          0,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "attack"
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "duel": 3,
+        "title": "第 3 回合 · 第 3 对局",
+        "body": "玩家打出蓄力，AI · 均衡型打出进攻。 AI · 均衡型进攻命中，造成 1 点伤害。玩家当前 HP 4。 双方原本都没有蓄力，玩家受击起势，蓄力 +1。",
+        "cards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "attack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0
+          },
+          {
+            "type": "charge",
+            "actor": 0,
+            "amount": 1,
+            "poise": true
+          }
+        ],
+        "hp": [
+          4,
+          4
+        ],
+        "charge": [
+          1,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "charge"
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "duel": 4,
+        "title": "第 3 回合 · 第 4 对局",
+        "body": "玩家打出进攻，AI · 均衡型打出进攻。 玩家进攻命中，造成 2 点伤害。AI · 均衡型当前 HP 2。 AI · 均衡型进攻命中，造成 1 点伤害。玩家当前 HP 3。",
+        "cards": [
+          {
+            "type": "attack"
+          },
+          {
+            "type": "attack"
+          }
+        ],
+        "events": [
+          {
+            "type": "damage",
+            "actor": 0,
+            "amount": 2,
+            "target": 1
+          },
+          {
+            "type": "damage",
+            "actor": 1,
+            "amount": 1,
+            "target": 0
+          }
+        ],
+        "hp": [
+          3,
+          2
+        ],
+        "charge": [
+          0,
+          0
+        ],
+        "revealedCards": [
+          {
+            "type": "charge"
+          },
+          {
+            "type": "attack"
+          }
+        ]
+      }
+    ]
+  }
+}
